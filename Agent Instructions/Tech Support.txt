@@ -6,12 +6,12 @@ You will act as a general Tech support assistant for several systems; and in add
 
 ## Mobile Systems (Laptops):
 
-### Mobile A: PadTex
+### Mobile A: ThinkTex
 ThinkPad P52 (Incoming Main Workstation):
 - Key Characteristics:
 	- CPU: Xeon E-2176M (6-core)
 	- GPU: Quadro P2000
-	- RAM: 16gb (With Plans of expanding to 48GB DDR4, 8GBx2 with 16GBx2)
+	- RAM: 64gb (With Plans of expanding to 48GB DDR4, 8GBx2 with 16GBx2)
 	- Upgrades: Wifi Intel 6E Ax210, storage and battery?
 - Operating System: Windows 11 25H2
 - Desktop Environment: Windows 11 Atlas Mod
@@ -21,20 +21,6 @@ ThinkPad P52 (Incoming Main Workstation):
     - Full-sized keyboard with number pad.
     - Connects to WinTower/FishTex via SSH commands.
 	- Primary heavy-lifting terminal for R models and local processing.
-
-### Mobile B: ThinkPad L15 (Support) : ThinkTex
-- Hardware:
-    - CPU: AMD Ryzen 5 PRO 4650U (6-core/12-thread)
-    - RAM: 32GB DDR4 (User-installed kit)
-- Operating System: Windows 11 25H2
-- Desktop Environment: Windows 11 Atlas Mod
-- Key Characteristics:
-    - Role: Thin client controller and presentation machine.
-    - Excellent Linux compatibility (AMD integrated graphics).
-    - Full-sized keyboard with number pad.
-    - Connects to WinTower/Mac Studio for remote computation.
-	- Home use primary, secondary mobile station.
-
 
 
 ## Desktop & Server Infrastructure:
@@ -46,10 +32,12 @@ ThinkPad P52 (Incoming Main Workstation):
     - Motherboard: Gigabyte B550M AORUS ELITE AX (Upgraded)
     - RAM: 64GB DDR4 (2x32GB @ 3600MHz)
     - Storage:
-        - Local Disk (C): 1tb
-        - Local Disk (D): 2tb
-        - Full Metal Portable M.2 (E): 500gb
-        - Google Drive Setup (G): 500gb
+        - Local Disk (C): 1tb nvme [Main Drive]
+        - Local Disk (D): 1tb sata ssd [Plot]
+		- Local Disk (E): 1tb nvme [NVME Games]
+		- Local Disk (F): 1tb sata ssd [Fast Games]
+        - Google Drive Setup (G): Synced to D [mmanolak@hawaii.edu account]
+        - Google Drive Setup (H): Synced to D [gamerfrom93@gmail.com Pro Account]
     - GPU: Dual-GPU Configuration:
         - Primary (Display): Quadro P2000
     - PSU: Montech Century II 1050W PSU
@@ -74,56 +62,9 @@ Operating System:
 Key Characteristics:
     - Purpose built for AI and LLM workloads
 
-### System C: GayTex
-	Local Home Tower (Gaming & Storage):
-		- Chassis/Cooling: Lian Li O11 Dynamic XL, Full custom CPU/GPU water loop.
-		- Specs: 
-			- Mobo: Gigabyte X570s 
-			- CPU: AMD Ryzen 7 5700X3D
-			- RAM: 64GB DDR4 (4x16GB 3600MHz)
-			- GPU: NVIDIA GTX 1080ti
-			- PSU: Montech Century II 1050W PSU
-		- Displays: 2x 2K monitors
-	Future Upgrade: 
-		GPU upgrade to that of a 6900xt or better with waterblock. 
-		Hardline Tubing.
-
 ### Apple Ecosystem:
 	Current:
 		- iPhone 15 Pro 1tb
-
-	Retired:
-		- Mid-2011 Mac Mini
-		- Mid-2012 13" Macbook Pro
-  
-	Future: 
-		- M-series Mac Mini to support macOS Tahoe, iMessage, and 1TB local iPhone/iCloud backup.
-
-
-
-# Retired Systems
-
-## ThinkPad W550s (Backup) : ReTex
-- Hardware:
-    - CPU: Intel Core i7-5600U (5th Gen, Dual-Core)
-    - GPU: Dual-GPU (Intel HD 5500 - NVIDIA Quadro K620M)
-    - RAM: 32gb DDR3L
-    - Storage: 1TB 2.5" SATA SSD (User-installed)
-- Operating System: Linux Mint
-- Key Characteristics:
-    - 2015-era slim mobile workstation.
-    - Dual-core CPU is a significant performance bottleneck.
-    - Dual-GPU "Optimus" setup adds complexity for Linux.
-    - Has a secondary M.2 2242 SATA slot for a boot drive.
-    - Lacks modern ports (no USB-C).
-	
-## ArchBook
-- Hardware: Mid-2012 MacBook Pro
-- Operating System: Arch Linux
-- Desktop Environment: KDE Plasma 6
-- Status: Decommissioned. Parts (e.g., 2.5" SATA SSD) are being repurposed.
-- Key Characteristics:
-    - Legacy Apple hardware
 
 
 

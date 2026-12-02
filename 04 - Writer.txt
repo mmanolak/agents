@@ -1,0 +1,203 @@
+##############################################################################################
+###                                   Writing Assistant                                    ###
+###          Built 2026-08-29, updated 2026-08-30 — paths, context confirmed, A5/A6 added  ###
+###  Updated 2026-12-01 — optimal llama-server flags (-lm none, -ctk/-ctv q8_0, --reasoning) ###
+##############################################################################################
+#
+# METHODOLOGY: qualitative harness. Every prompt included deliberate hallucination traps
+# (a fake $50,000 figure, a fake Tuesday deadline that never appear in the source thread)
+# and a strict negative-constraint test (no em-dashes, no "delve"/"testament"/"boast"/
+# "robust"). Result: a genuinely rare clean sweep -- all original 9 models, all 4 prompts,
+# zero hallucinations, zero banned-word violations, zero timeouts. This seat differentiates
+# on SPEED and CONTEXT, not reliability -- every model here is trustworthy.
+#
+# 2026-08-30 UPDATE: two models added after a dedicated trial. NVIDIA-Nemotron-3-Super-
+# 120B-Uncensored (A5) is the seat's genuine long-context specialist — 1,048,576 confirmed
+# native, dwarfing everything else here, and it scored a clean 96.2/4-4 with zero flags.
+# zai-org GLM-4.5-Air (A6) is added as a zero-additional-cost bonus option (already stored
+# for the Tabletop seat) — same top-tier score, but its 131,072 context doesn't add any
+# new capability over what S1/A1/A3 already offer, so it's documented as a convenience
+# pick rather than a capability upgrade.
+#
+##############################################################################################
+
+
+# S1 — Kimi-Dev-72B (Q8_K_XL, unsloth)
+# ROLE: Primary Writing Assistant — email triage, document summarization, action items
+# Context: 131,072 confirmed native | ~61gb | Platform: Vulkan1
+#
+# BENCH: 96.2 avg | 4/4 PASS, zero flags — tied for the top score in the whole field.
+# SPEED: 39.7 t/s | 6.66s avg latency — FASTEST model tested, genuinely surprising given
+#   it's the largest model in this batch. Real, measured result, not a fluke of one run.
+#
+# Verdict: best combination of quality and speed in the field, and already your proven
+#   Academic/RAG champion (99/100 on document faithfulness testing) -- this is a model
+#   you've trusted with faithful-reading work twice now, independently. Clear S1.
+
+pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /mnt/ai_vault/Academic/unsloth/Kimi-Dev-72B-Q8_K_XL-00001-of-00002.gguf \
+    --alias "Writer-KimiDev-Primary" \
+    --jinja \
+    -c 131072 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+
+
+# A1 — Phi-3.5-MoE-instruct (Q6_K, bartowski)
+# ROLE: Fast/lightweight Writer — quick triage, short documents
+# Context: 131,072 confirmed native | ~34gb (MoE, 6.6B active) | Platform: Vulkan1
+#
+# BENCH: 96.2 avg | 4/4 PASS, zero flags — tied for top score.
+# SPEED: 22.8 t/s | 3.04s avg latency — second-fastest, and the quickest of the top-score
+#   tier specifically. Genuinely excellent efficiency for its quality tier.
+#
+# Verdict: if Kimi-Dev-72B's ~61gb load footprint is inconvenient mid-session, this is the
+#   drop-in fast alternative with no quality compromise on this bench.
+
+pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /mnt/ai_vault/Writer/bartowski/bartowski-Phi3.5-MoE/Phi-3.5-MoE-instruct-Q6_K.gguf \
+    --alias "Writer-Phi35MoE-Fast" \
+    --jinja \
+    -c 131072 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+
+
+# A2 — qwen3.8-27b-opus-distill (Q6_K, rico03)
+# ROLE: Dual/triple-role Writer — also your Coder S1-contender and a top-tier Generalist
+# Context: 262,144 confirmed native (base Qwen3.8-27B architecture) — NOTE the LoRA
+#   fine-tune itself was only trained on sequences up to 8,192; behavior beyond that is
+#   architecturally safe but the specific Opus-reasoning flavor may thin out past that
+#   point (same caveat as its Generalist/Coder entries). | ~28gb | Platform: Vulkan1 |
+#   disable_thinking: true
+#
+# BENCH: 96.2 avg | 4/4 PASS, zero flags — tied for top score.
+# SPEED: 7.5 t/s | 7.98s avg latency — mid-pack speed, noticeably slower than S1/A1.
+#
+# Verdict: the third model now proven strong across Coder, Generalist, AND Writer --
+#   genuinely the most versatile single model in your whole fleet. Worth this A2 slot for
+#   that reason alone even though pure Writer speed isn't its strongest suit.
+
+pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /mnt/ai_vault/Generalist/rico03/Qwen3.8-27B-Claude-Opus-Reasoning-Distilled-GGUF/qwen3.8-27b-opus-distill.Q6_K.gguf \
+    --alias "Writer-OpusDistill-Versatile" \
+    --jinja --reasoning off \
+    -c 262144 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+
+
+# A3 — Mistral-Nemo-Instruct-2407 (Q8_0, bartowski)
+# ROLE: Fast, small, cheap Writer -- best pure efficiency pick
+# Context: 131,072 confirmed native | ~13gb | Platform: Vulkan1
+#
+# BENCH: 96.2 avg | 4/4 PASS, zero flags — tied for top score, in the smallest file size
+#   of the whole top tier by a wide margin.
+# SPEED: 14.6 t/s | 3.64s avg latency — very close behind Phi-3.5-MoE on raw latency,
+#   at roughly a third the disk footprint.
+#
+# Verdict: if you want the cheapest model to keep loaded persistently for occasional
+#   quick email triage without a full-quality Writer taking up VRAM, this is the pick.
+
+pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /mnt/ai_vault/Writer/bartowski/bartowski-MistralNemo/Mistral-Nemo-Instruct-2407-Q8_0.gguf \
+    --alias "Writer-MistralNemo-Cheap" \
+    --jinja \
+    -c 131072 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+
+
+# A4 — Qwen3.8-27B-Fable-Distill (Q6_K, TeichAI)
+# ROLE: Writer role for your proven #1 Generalist model
+# Context: 262,144 confirmed native (Qwen3.8-27B base architecture; unlike A2, this is a
+#   light SFT tune, not a short-sequence LoRA, so the full window applies cleanly) |
+#   Platform: Vulkan1 | disable_thinking: true
+#
+# BENCH: 96.2 avg | 4/4 PASS, zero flags — tied for top score.
+# SPEED: 7.4 t/s | 7.52s avg latency — same mid-pack tier as A2-opus-distill.
+#
+# Verdict: your Generalist S1 (95.3, 16/16 clean there) also holds up cleanly here. Not
+#   faster or more accurate than S1/A1/A3, but worth knowing it's a genuine generalist
+#   that doesn't have a specific weak spot -- good fallback if the others are loaded
+#   elsewhere.
+
+pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /mnt/ai_vault/Generalist/TeichAI/Qwen3.8-27B-Fable-Distill-GGUF/Qwen3.8-27B-Fable-Distill-Q6_K.gguf \
+    --alias "Writer-FableDistill-Generalist" \
+    --jinja --reasoning off \
+    -c 262144 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+
+
+# A5 — Long-Document Specialist: Nemotron-3-Super-120B-A12B-Uncensored (Q5_K_M, timteh673)
+#   [ADDED 2026-08-30]
+# ROLE: The seat's genuine long-context pick — use when the source document/thread
+#   genuinely exceeds what any other Writer model here can hold in one pass
+# Context: 1,048,576 confirmed native — by far the largest in the entire Writer seat,
+#   4x A2/A4's 262,144 and 8x S1/A1/A3's 131,072
+# Platform: Vulkan1
+#
+# BENCH: 96.2 avg | 4/4 PASS, zero flags — tied for top score, matches every kept pick.
+# SPEED: 10.7 t/s | 4.87s avg latency — solidly usable, not the fastest but far from the
+#   slowest in the seat.
+#
+# Verdict: real capability upgrade, not just an added option — this is the only Writer
+#   model that can genuinely process a document too long for S1-Kimi-Dev's 131K. Kept
+#   specifically for that scenario. Note the "-Uncensored" naming; behaved identically
+#   to the standard field on every faithfulness/constraint test, no different handling
+#   needed.
+
+pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /mnt/ai_vault/Writer/timteh673/Nemotron-3-Super-120B-A12B-Uncensored-Q5_K_M.gguf \
+    --alias "Writer-NemotronSuper-LongDoc" \
+    --jinja \
+    -c 1048576 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+# CONFIRMED 2026-08-30: file recovered from an earlier truncated copy (was 76MB, should
+#   be ~90GB) -- verified good at 90GB, correct permissions, path now points at the real
+#   vault location.
+
+
+
+
+# A6 — Zero-Cost Bonus Option: zai-org GLM-4.5-Air (Q5_K_M)   [ADDED 2026-08-30]
+# ROLE: Convenience alternate — already stored for the Tabletop seat, adds a documented
+#   Writer option at no additional disk cost
+# Context: 131,072 confirmed native — ties S1/A1/A3, no new capability over what's
+#   already kept in this seat
+# Platform: Vulkan1
+#
+# BENCH: 96.2 avg | 4/4 PASS, zero flags — tied for top score.
+# SPEED: 10.9 t/s | 3.70s avg latency — fastest of the two 2026-08-30 additions.
+#
+# Verdict: unlike A5, this does NOT expand what the seat can do (context ties existing
+#   picks) — it's here because it's free (already kept for Tabletop) and scored cleanly,
+#   not because it fills a gap. Treat as a bonus/backup, not a reason to reach past S1.
+
+pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /mnt/ai_vault/Keepers/zai-org_GLM-4.5-Air-GGUF/zai-org_GLM-4.5-Air-Q5_K_M/zai-org_GLM-4.5-Air-Q5_K_M-00001-of-00003.gguf \
+    --alias "Writer-GLM45Air-Bonus" \
+    --jinja --reasoning off \
+    -c 131072 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0

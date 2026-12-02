@@ -1,0 +1,200 @@
+##############################################################################################
+###                                       Testing                                          ###
+###          Reset 2026-08-29 — active testing candidates only                             ###
+###          Updated 2026-12-01 — T7 shard-1 note, T8 Smaug header fix, T10 Iceblink added ###
+##############################################################################################
+#
+# Everything previously logged here has been resolved: kept models moved into their
+# respective seat files (02-05), confirmed-broken/not-chosen models moved to
+# 86 - Retired.md. This file now tracks only what's actively under trial.
+#
+##############################################################################################
+
+
+
+
+# T1 — GLM 4.6V (UD_Q5_XL, 75 GB)   [ADDED unknown — UNTESTED] [source unknown]
+
+pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m ~/model_testing/download/GLM-4.6V-GGUF/GLM-4.6V-UD-Q5_K_XL-00001-of-00002.gguf \
+    --alias "GLM-4.6V" \
+    --jinja \
+    -c 131072 -t 16 -ngl 999 --parallel 1 \
+    --flash-attn on --no-mmap --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096
+
+
+
+# T2 — Hemmingway (Q6_K_L, 25 GB)   [ADDED 11/04/2026 — UNTESTED]
+
+pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m ~/model_testing/download/bartowski/HemmingwayAI_Hemmingway-1.5-Q6_K_L.gguf \
+    --alias "Hemmingway" \
+    --spec-type draft-mtp \
+    --jinja \
+    -c 131072 -t 16 -ngl 999 --parallel 1 \
+    --flash-attn on --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096
+
+
+
+# T3 — Tess 4.5 27B (Q8_0, 28.6 GB w/ MTP @ 3.16 GB)   [ADDED 11/04/2026 — UNTESTED]
+
+pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m ~/model_testing/download/migtissera/Tess-4.5-27B-Q8_0.gguf \
+    -md ~/model_testing/download/migtissera/mtp-Tess-4.5-27B-Q8_0.gguf \
+    --alias "Tess-4.5" \
+    --jinja \
+    -c 131072 -t 16 -ngl 999 --parallel 1 \
+    --flash-attn on --no-mmap --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    --spec-type draft-mtp \
+    -ctk q4_0 -ctv q4_0 -ctkd q4_0 -ctvd q4_0
+
+
+
+# T4 — Qwen3.8 27B Defiance Uncensored (Q6_K_P, 25.9 GB)   [ADDED 11/04/2026 — UNTESTED]
+
+pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m ~/model_testing/download/ttindall/Qwen3.8-27B-Defiance-Uncensored-Q6_K_P.gguf \
+    -md ~/model_testing/download/ttindall/Qwen3.8-27B-Uncensored-HauhauCS-Aggressive-FastMTP-32K.gguf \
+    --alias "Qwen3.8-Defiance" \
+    --jinja \
+    -c 131072 -t 16 -ngl 999 --parallel 1 \
+    --flash-attn on --no-mmap --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    --spec-type draft-mtp --spec-draft-n-max 3 \
+    --reasoning on --reasoning-format deepseek --reasoning-budget 16384 \
+    -ctk q8_0 -ctv q8_0
+
+
+
+# T6 — Tiel-Coder-35B-A3B (UD-Q6_K_XL, 32.2 GB)   [ADDED 11/04/2026 — UNTESTED]
+
+pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m ~/model_testing/download/peculiar-ragdoll/Tiel-Coder-35B-A3B-MTP-UD-Q6_K_XL.gguf \
+    --alias "Tiel-Coder-35B" \
+    --jinja \
+    -c 131072 -t 16 -ngl 999 --parallel 1 \
+    --flash-attn on --no-mmap --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    --spec-type draft-mtp --spec-draft-n-max 1 --spec-draft-p-min 0.8 \
+    -ctk q8_0 -ctv q8_0
+
+
+
+# T7 — Ornith-1.5-122B (UD-Q4_K_XL, 79.7 GB)   [ADDED 11/04/2026 — UNTESTED]
+
+pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m ~/model_testing/download/unsloth/UD-Q4_K_XL/Ornith-1.5-122B-UD-Q4_K_XL-00001-of-00003.gguf \
+    --alias "Ornith-1.5-122B" \
+    --jinja \
+    -c 131072 -t 16 -ngl 999 --parallel 1 \
+    --flash-attn on --no-mmap --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096
+
+
+
+# T8 — Smaug-Humanizer (Q8_0, 12 GB)   [ADDED 11/05/2026 — UNTESTED]
+
+pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m ~/model_testing/download/abacusai/Smaug-Humanizer-Q8_0.gguf \
+    --alias "Smaug" \
+    --jinja \
+    -c 131072 -t 16 -ngl 999 --parallel 1 \
+    --flash-attn on --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096
+
+
+
+# T9 — cosmos-humanizer (Q8_0, 7.6 GB)   [ADDED 11/05/2026 — UNTESTED]
+
+~/llama.cpp/build-vulkan/bin/llama-diffusion-cli \
+  -m ~/model_testing/download/Mhmadhassnz/illada-humanizer-step3250-q8_0.gguf \
+  -ngl 99 -ub 1024 -c 2048 \
+  --diffusion-block-length 32 --diffusion-steps 512 --diffusion-algorithm 4 \
+  --temp 0.8 --seed 0 \
+  -p "Rewrite this text so it reads like a person wrote it: <your paragraph>"
+
+
+
+# T10 — GLM-4.5-Iceblink-106B-A12B (Q5_K_M, 78 GB)   [ADDED 08/24/2026 — UNTESTED]
+
+pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m ~/model_testing/download/zerofata_GLM-4.5-Iceblink-106B-A12B-Q5_K_M/zerofata_GLM-4.5-Iceblink-106B-A12B-Q5_K_M-00001-of-00003.gguf \
+    --alias "GLM-4.5-Iceblink-106B" \
+    --jinja \
+    -c 131072 -t 16 -ngl 999 --parallel 1 \
+    --flash-attn on --no-mmap --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096
+
+
+
+
+
+================================================================================
+LAGUNA-S-2.1 (118B-A8B MoE) — STRIX HALO (124 GiB UNIFIED RAM) NOTES
+================================================================================
+
+1. GUFO-LAGUNA + DFLASH2 (PRIMARY SPECULATIVE BUILD — PORT 8081)
+   Repo / Quant : unsloth/Laguna-S-2.1-GGUF (UD-Q5_K_XL, 88.1 GB / 82 GiB, 3 shards)
+   Drafter      : laguna-s-2.1-DFlash-BF16-gufo.gguf (2.23 GB; patched with
+                  dflash.block_size=16, dflash.attention.causal=false, dflash.mask_token_id=12)
+   Engine       : fewtarius/gufo-laguna (fork-enhancements, Nix build, GPU-only;
+                  leave GUFO_NPU_DIR unset to avoid Strix Halo XDNA2+GPU hangs)
+   Telemetry    : 103.3 GiB GTT used (~12–18 GiB free) @ 131,072 ctx (q8_0 KV)
+                  TTFT: 418–553 ms @ ~8.6K ctx (RAM snapshot cache hit)
+                  Prose decode: 20.3–25.6 t/s (23.1 t/s avg @ 30.6%–52.1% acceptance)
+                  Code / JSON decode: ~40–45+ t/s (@ 75%–81% acceptance)
+
+   Command:
+   podman stop gufo-active 2>/dev/null || true
+   pkill llama-server 2>/dev/null || true
+
+   SHARD1=$(ls ~/gufo_sandbox/models/Laguna-S-2.1-Unsloth/UD-Q5_K_XL/*-00001-of-*.gguf | head -n1)
+
+   LAGUNA_KV_CACHE_TYPE=q8_0 \
+   /srv/projects/shared/gufo-laguna/result/bin/gufo serve llm \
+     --model "$SHARD1" \
+     --speculative dflash2 -d 3 \
+     --dflash-model ~/gufo_sandbox/models/Laguna-S-2.1/laguna-s-2.1-DFlash-BF16-gufo.gguf \
+     --served-model-name Laguna-S-2.1-Q5XL \
+     --host 0.0.0.0 --port 8081 \
+     --context 131072 --sessions 1 \
+     --cache-ram-bytes 4294967296 \
+     --cache-disk ~/gufo_sandbox/cache --cache-disk-bytes 17179869184
+
+
+
+2. LLAMA.CPP VULKAN (UNCENSORED Q6 BASELINE — PORT 8080)
+   Repo / Quant : dealignai/Laguna-S-2.1-CRACK-GGUF (Q6_K, 97.3 GB / 91 GiB, single file)
+   Engine       : llama.cpp (build-vulkan)
+   Telemetry    : ~100 GiB GTT used @ 65,536 ctx (q8_0 KV)
+                  Prose decode: 23.94–24.27 t/s (clean stop, truncated=0)
+
+   Command:
+   pkill llama-server 2>/dev/null || true
+
+~/llama.cpp/build-vulkan/bin/llama-server \
+	-m ~/gufo_sandbox/models/Laguna-S-2.1/Laguna-S-2.1-CRACK-Q6_K.gguf \
+	--alias "Laguna-S-2.1-CRACK-Q6" \
+	--jinja --chat-template-kwargs '{"preserve_thinking":true}' \
+	-c 65536 -t 16 -ngl 999 --parallel 1 \
+	-fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+	--ubatch-size 4096 --batch-size 4096 \
+	-ctk q8_0 -ctv q8_0
+
+
+
+3. OPERATIONAL NOTES & GOTCHAS
+   - DFlash2 draft limit (-d 3): Always pass `-d 3` with Laguna DFlash2; the default
+     `draft_limit=7` wastes verification bandwidth on prose and drops decode to ~14.5 t/s.
+   - Gufo token_embd constraint: gufo-laguna's HIP embedding kernel requires `token_embd.weight`
+     in `Q8_0` (`Laguna: token_embd must be Q8_0`). Unsloth UD quants satisfy this natively;
+     uniform quants (like dealignai Q6_K) require `llama-quantize --tensor-type token_embd=q8_0 ... COPY`.
+   - Open WebUI prefix cache hygiene: Disable Title, Follow-up, Tags, and Autocomplete
+     generation (or route Local Task Model to a tiny model) so background requests do not
+     evict the single-slot (`--sessions 1`) KV cache between turns.
+   - Older July GGUF metadata: dealignai Q6_K logs benign `special_eos_id` / `special_eot_id`
+     warnings at startup; turns still terminate cleanly, but verify tool-calling templates
+     against Unsloth's Oct 28 GGUF metadata if needed.

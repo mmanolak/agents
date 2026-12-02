@@ -1,3 +1,4 @@
+import argparse
 import subprocess
 import time
 import requests
@@ -7,28 +8,56 @@ import glob
 from datetime import datetime
 
 # ==============================================================================
-# FishTex Code Benchmark — bench_code_ROCm.py
+# FishTex Code Benchmark — ROCm_bench_code.py
 # System: AMD Ryzen AI Max+ 395 (Strix Halo) | 128GB LPDDR5 | Fedora 43 Server
-# Engine: ROCm — ~/llama.cpp/build/bin/llama-server
+# Engine: llama.cpp ROCm — ~/llama.cpp/build/bin/llama-server (port 8080)
 #
 # YaRN fix (mscale_all_dim 1→0) confirmed baked into recompiled ROCm binary.
 # HIP_VISIBLE_DEVICES and HSA_OVERRIDE_GFX_VERSION set system-wide via
 # /etc/profile.d/rocm-env.sh — not set inline here.
 #
-# KV Cache Strategy — LIGHTWEIGHT:
-#   -ctk and -ctv flags REMOVED ENTIRELY from this script.
-#   Small coding models have short context windows. Uncompressed F16 KV
-#   eliminates compute overhead and minimises Time-To-First-Token (TTFT).
-#   128GB RAM — no need to compress.
+# OUTPUT — --out-dir:
+#   Accepts `--out-dir <dir>` (default ".") so the master runner can group a
+#   whole run into one dated folder. Both bench_code_ROCm_<timestamp>.md and
+#   every per-model error_rocm_*.log are written inside that directory, which
+#   is created on demand.
 #
-# Batch Strategy — LIGHTWEIGHT:
-#   --ubatch-size 1024 --batch-size 2048
-#   Smaller batches appropriate for short coding prompt context windows.
+# READINESS:
+#   Server readiness is polled via GET /v1/models (HTTP 200 with a non-empty
+#   "data" list), NOT /health. The model alias is always sent explicitly in
+#   every /v1/chat/completions request body.
+#
+# KV Cache Strategy — LIGHTWEIGHT / F16 UNCOMPRESSED:
+#   -ctk and -ctv flags REMOVED ENTIRELY from this script, including the
+#   per-model -ctk/-ctv (-ctkd/-ctvd) sets listed in 07 - Testing.txt for
+#   Tess-4.5, Qwen3.8-Defiance and Tiel-Coder-35B. Uncompressed F16 KV
+#   eliminates compute overhead and minimises Time-To-First-Token (TTFT);
+#   128GB RAM — no need to compress. Per-model -md / --spec-type /
+#   --reasoning flags ARE preserved (see "extra_args" per model).
+#
+# Batch Strategy — UNIFIED:
+#   --ubatch-size 4096 --batch-size 4096 (matched to the general suite and to
+#   the Vulkan engine). --no-mmap and --jinja are always applied.
+#
+# SAMPLING — IDENTICAL ACROSS ALL 4 ENGINES:
+#   temperature=0.1, max_tokens=4096. --repeat-penalty 1.1 and --min-p 0.05
+#   are REMOVED so llama-rocm/llama-vulkan/gufo/gufo-laguna all run defaults.
+#
+# STAGE TELEMETRY:
+#   llama.cpp reports per-request stage timings in data["timings"]. Each prompt
+#   table records prompt_ms, prompt_per_second, predicted_ms and
+#   predicted_per_second alongside the wall-clock t/s figure.
 # ==============================================================================
 
-TESTING_DIR = "/mnt/ai_vault/testing"
+TESTING_DIR  = "/mnt/ai_vault/testing"
+DOWNLOAD_DIR = os.path.expanduser("~/model_testing/download")
+GUFO_MODELS  = os.path.expanduser("~/gufo_sandbox/models")
+A1_MODELS    = "/mnt/ai_vault/gufo_test/models"
 
 models = {
+    # --------------------------------------------------------------------------
+    # SECTION 4 — LEGACY /mnt/ai_vault/testing ROSTER (9 models, context 32768)
+    # --------------------------------------------------------------------------
     "granite-4.1-30b-Q6_K": {
         "path":       f"{TESTING_DIR}/granite-4.1-30b-Q6_K.gguf",
         "context":    32768,
@@ -74,27 +103,154 @@ models = {
         "context":    32768,
         "gpu_layers": 999,
     },
+
+    # --------------------------------------------------------------------------
+    # SECTION 2 — T-SERIES (host path ~/model_testing/download, context 131072).
+    # Per-model -md / --spec-type / --reasoning flags preserved verbatim from
+    # 07 - Testing.txt. T9 cosmos-humanizer is EXCLUDED: it is a standalone
+    # llama-diffusion-cli tool, not llama-server.
+    # --------------------------------------------------------------------------
+    "GLM-4.6V": {
+        "path":       f"{DOWNLOAD_DIR}/GLM-4.6V-GGUF/GLM-4.6V-UD-Q5_K_XL-00001-of-00002.gguf",
+        "context":    131072,
+        "gpu_layers": 999,
+        "extra_args": [],
+    },
+    "Hemmingway": {
+        "path":       f"{DOWNLOAD_DIR}/bartowski/HemmingwayAI_Hemmingway-1.5-Q6_K_L.gguf",
+        "context":    131072,
+        "gpu_layers": 999,
+        "extra_args": ["--spec-type", "draft-mtp"],
+    },
+    "Tess-4.5": {
+        "path":       f"{DOWNLOAD_DIR}/migtissera/Tess-4.5-27B-Q8_0.gguf",
+        "draft":      f"{DOWNLOAD_DIR}/migtissera/mtp-Tess-4.5-27B-Q8_0.gguf",
+        "context":    131072,
+        "gpu_layers": 999,
+        "extra_args": ["--spec-type", "draft-mtp"],
+    },
+    "Qwen3.8-Defiance": {
+        "path":       f"{DOWNLOAD_DIR}/ttindall/Qwen3.8-27B-Defiance-Uncensored-Q6_K_P.gguf",
+        "draft":      f"{DOWNLOAD_DIR}/ttindall/Qwen3.8-27B-Uncensored-HauhauCS-Aggressive-FastMTP-32K.gguf",
+        "context":    131072,
+        "gpu_layers": 999,
+        "extra_args": ["--spec-type", "draft-mtp", "--spec-draft-n-max", "3",
+                       "--reasoning", "on", "--reasoning-format", "deepseek",
+                       "--reasoning-budget", "16384"],
+    },
+    "Tiel-Coder-35B": {
+        "path":       f"{DOWNLOAD_DIR}/peculiar-ragdoll/Tiel-Coder-35B-A3B-MTP-UD-Q6_K_XL.gguf",
+        "context":    131072,
+        "gpu_layers": 999,
+        "extra_args": ["--spec-type", "draft-mtp", "--spec-draft-n-max", "1",
+                       "--spec-draft-p-min", "0.8"],
+    },
+    "Ornith-1.5-122B": {
+        "path":       f"{DOWNLOAD_DIR}/unsloth/UD-Q4_K_XL/Ornith-1.5-122B-UD-Q4_K_XL-00001-of-00003.gguf",
+        "context":    131072,
+        "gpu_layers": 999,
+        "extra_args": [],
+    },
+    "Smaug": {
+        "path":       f"{DOWNLOAD_DIR}/abacusai/Smaug-Humanizer-Q8_0.gguf",
+        "context":    131072,
+        "gpu_layers": 999,
+        "extra_args": [],
+    },
+    "GLM-4.5-Iceblink-106B": {
+        "path":       f"{DOWNLOAD_DIR}/zerofata_GLM-4.5-Iceblink-106B-A12B-Q5_K_M/"
+                      f"zerofata_GLM-4.5-Iceblink-106B-A12B-Q5_K_M-00001-of-00003.gguf",
+        "context":    131072,
+        "gpu_layers": 999,
+        "extra_args": [],
+    },
+
+    # --------------------------------------------------------------------------
+    # SECTION 1 — LAGUNA-S-2.1 GGUFs served through llama.cpp ROCm (host paths
+    # under ~/gufo_sandbox/models, NOT the container /models mount).
+    # --------------------------------------------------------------------------
+    "Laguna-S-2.1-CRACK-Q6": {
+        "path":       f"{GUFO_MODELS}/Laguna-S-2.1/Laguna-S-2.1-CRACK-Q6_K-embdQ8.gguf",
+        "context":    65536,
+        "gpu_layers": 999,
+        "extra_args": [],
+    },
+    "Laguna-S-2.1-UD-Q5_K_XL": {
+        "path":       f"{GUFO_MODELS}/Laguna-S-2.1-Unsloth/UD-Q5_K_XL/"
+                      f"Laguna-S-2.1-UD-Q5_K_XL-00001-of-00003.gguf",
+        "context":    131072,
+        "gpu_layers": 999,
+        "extra_args": [],
+    },
+
+    # --------------------------------------------------------------------------
+    # SECTION 3 — STANDARD QWEN3.8 GGUFs (context 131072). S1/S2 live under
+    # ~/gufo_sandbox/models and A1 under /mnt/ai_vault/gufo_test/models; the
+    # container-style /models mount path is expanded to its host equivalent.
+    # S3 Qwen3.8-Flash-Next-Uncensored is EXCLUDED (Gufo-only layout).
+    # --------------------------------------------------------------------------
+    "Huihui-Qwen3.8-27B-Q4": {
+        "path":       f"{GUFO_MODELS}/Huihui-Qwen3.8-27B/"
+                      f"Huihui-Qwen3.8-27B-abliterated-UD-Q4_K_XL.gguf",
+        "context":    131072,
+        "gpu_layers": 999,
+        "extra_args": [],
+    },
+    "Huihui-Qwen3.8-27B-Q8": {
+        "path":       f"{GUFO_MODELS}/Huihui-Qwen3.8-27B/"
+                      f"Huihui-Qwen3.8-27B-abliterated-UD-Q8_K_XL.gguf",
+        "context":    131072,
+        "gpu_layers": 999,
+        "extra_args": [],
+    },
+    "Qwen3.8-27B": {
+        "path":       f"{A1_MODELS}/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q8_K_XL.gguf",
+        "context":    131072,
+        "gpu_layers": 999,
+        "extra_args": [],
+    },
 }
 
 
 # ------------------------------------------------------------------------------
-# HARDWARE CONFIG — Lightweight strategy
+# HARDWARE CONFIG — unified strategy (identical base flags across llama engines)
 # ------------------------------------------------------------------------------
 LLAMA_BIN     = os.path.expanduser("~/llama.cpp/build/bin/llama-server")
 THREADS       = 16
-UBATCH        = 1024
-BATCH         = 2048
+UBATCH        = 4096
+BATCH         = 4096
 PORT          = 8080
 BOOT_TIMEOUT  = 420
 INFER_TIMEOUT = 300
 COOLDOWN      = 15
+TEMPERATURE   = 0.1
+MAX_TOKENS    = 4096
 
 
 # ------------------------------------------------------------------------------
-# REPORT FILE — single flat MD, timestamped, never overwrites
+# CLI — --out-dir <dir> (default ".") so the master runner can group a whole
+#       run into one dated results_YYYY-MM-DD_HHMMSS/ folder.
+# ------------------------------------------------------------------------------
+def parse_args(argv=None):
+    cli = argparse.ArgumentParser(
+        prog="ROCm_bench_code.py",
+        description="llama.cpp ROCm code benchmark (3 prompts, stage timings).")
+    cli.add_argument("--out-dir", default=".",
+                     help="Directory for the Markdown report and per-model error "
+                          "logs (default: current directory).")
+    return cli.parse_args(argv)
+
+
+ARGS    = parse_args()
+OUT_DIR = os.path.abspath(os.path.expanduser(ARGS.out_dir))
+os.makedirs(OUT_DIR, exist_ok=True)
+
+
+# ------------------------------------------------------------------------------
+# REPORT FILE — single flat MD, timestamped, written into OUT_DIR, never overwrites
 # ------------------------------------------------------------------------------
 timestamp   = datetime.now().strftime("%Y%m%d_%H%M%S")
-report_file = f"bench_code_ROCm_{timestamp}.md"
+report_file = os.path.join(OUT_DIR, f"bench_code_ROCm_{timestamp}.md")
 
 
 # ------------------------------------------------------------------------------
@@ -146,15 +302,22 @@ def flush_memory():
 
 
 # ------------------------------------------------------------------------------
-# SERVER HEALTH POLL
+# SERVER READINESS POLL — GET /v1/models (HTTP 200 + non-empty "data" list)
 # ------------------------------------------------------------------------------
 def wait_for_server(timeout_seconds):
+    """Poll GET /v1/models until it answers 200 with a non-empty `data` list.
+
+    /health is deliberately NOT used: it can report "ok" before the model is
+    actually registered, which would make the alias-bearing chat requests fail.
+    """
     deadline = time.time() + timeout_seconds
     while time.time() < deadline:
         try:
-            r = requests.get(f"http://127.0.0.1:{PORT}/health", timeout=2)
-            if r.status_code == 200 and r.json().get("status") == "ok":
-                return True
+            r = requests.get(f"http://127.0.0.1:{PORT}/v1/models", timeout=2)
+            if r.status_code == 200:
+                models_served = (r.json() or {}).get("data") or []
+                if isinstance(models_served, list) and len(models_served) > 0:
+                    return True
         except Exception:
             pass
         time.sleep(2)
@@ -172,13 +335,17 @@ if not os.path.isfile(LLAMA_BIN):
 # ------------------------------------------------------------------------------
 # REPORT HEADER
 # ------------------------------------------------------------------------------
-with open(report_file, "w") as f:
+with open(report_file, "w", encoding="utf-8") as f:
     f.write("# FishTex Code Benchmark — ROCm\n\n")
     f.write(f"**Date:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
     f.write("**System:** AMD Ryzen AI Max+ 395 | 128GB LPDDR5 @ 8000MHz | Fedora 43 Server\n")
     f.write("**Engine:** ROCm — `~/llama.cpp/build/bin/llama-server`\n")
-    f.write("**KV Cache:** F16 uncompressed (lightweight — `-ctk`/`-ctv` removed)\n")
-    f.write("**Batch:** `--ubatch-size 1024 --batch-size 2048`\n")
+    f.write("**KV Cache:** F16 uncompressed (all `-ctk`/`-ctv`/`-ctkd`/`-ctvd` omitted)\n")
+    f.write("**Batch:** `--ubatch-size 4096 --batch-size 4096` | `--no-mmap` | `--jinja` | `--parallel 1`\n")
+    f.write(f"**Sampling:** `temperature={TEMPERATURE}`, `max_tokens={MAX_TOKENS}` "
+            f"(default repeat-penalty / min-p)\n")
+    f.write("**Readiness:** `GET /v1/models` (HTTP 200 + non-empty `data`)\n")
+    f.write(f"**Output directory:** `{OUT_DIR}`\n")
     f.write(f"**Models queued:** {len(models)}\n\n---\n\n")
 
 print(f"\n{'='*60}")
@@ -196,11 +363,17 @@ for model_alias, model_cfg in models.items():
     model_path = model_cfg["path"]
     context    = model_cfg["context"]
     gpu_layers = model_cfg["gpu_layers"]
+    draft_path = model_cfg.get("draft")
+    extra_args = list(model_cfg.get("extra_args", []))
 
     print(f"\n{'='*60}")
     print(f"[+] Model: {model_alias}")
     print(f"    Path:    {model_path}")
     print(f"    Context: {context} | GPU Layers: {gpu_layers}")
+    if draft_path:
+        print(f"    Draft (-md): {draft_path}")
+    if extra_args:
+        print(f"    Extra flags: {' '.join(extra_args)}")
     print(f"{'='*60}")
 
     if os.path.isfile(model_path):
@@ -210,7 +383,7 @@ for model_alias, model_cfg in models.items():
         candidates = sorted(glob.glob(os.path.join(parent_dir, "*.gguf")))
         if not candidates:
             print(f"[-] No .gguf files found in {parent_dir} — skipping.")
-            with open(report_file, "a") as f:
+            with open(report_file, "a", encoding="utf-8") as f:
                 f.write(f"## Model: {model_alias}\n\n")
                 f.write(f"**SKIPPED** — file not found at `{model_path}`\n\n---\n\n")
             continue
@@ -233,25 +406,29 @@ for model_alias, model_cfg in models.items():
             "-ngl",          str(gpu_layers),
             "--parallel",    "1",
             "--flash-attn",  "on",
+            "--no-mmap",
+            "--jinja",
             "--ubatch-size", str(UBATCH),
             "--batch-size",  str(BATCH),
-            "--repeat-penalty", "1.1",
-            "--min-p",       "0.05",
-            # NOTE: -ctk and -ctv intentionally omitted — lightweight strategy.
-            # F16 uncompressed KV eliminates compute overhead for short contexts.
-            # Also required for Kimi-Linear: n_embd_head_v=72 incompatible with q8_0.
-            "--host",        "0.0.0.0",
-            "--port",        str(PORT),
+            # NOTE: -ctk / -ctv (-ctkd/-ctvd) intentionally omitted for every
+            # model — F16 uncompressed KV. Also required for Kimi-Linear
+            # (n_embd_head_v=72 is incompatible with q8_0).
+            # NOTE: --repeat-penalty 1.1 and --min-p 0.05 removed so all four
+            # engines benchmark with identical default sampling.
         ]
 
-        if gpu_layers != 999:
-            cmd.append("--mmap")
-        else:
-            cmd.append("--no-mmap")
+        # Per-model speculative draft model, then the per-model extras
+        # (--spec-type / --spec-draft-n-max / --reasoning ...).
+        if draft_path:
+            cmd += ["-md", draft_path]
+        cmd += extra_args
 
-        model_error_log = f"error_rocm_{model_alias.replace(' ', '_')}_{timestamp}.log"
+        cmd += ["--host", "0.0.0.0", "--port", str(PORT)]
 
-        with open(model_error_log, "w") as err_out:
+        model_error_log = os.path.join(
+            OUT_DIR, f"error_rocm_{model_alias.replace(' ', '_')}_{timestamp}.log")
+
+        with open(model_error_log, "w", encoding="utf-8") as err_out:
             server_process = subprocess.Popen(
                 cmd,
                 stdout=subprocess.DEVNULL,
@@ -262,7 +439,7 @@ for model_alias, model_cfg in models.items():
         print(f"    Waiting up to {BOOT_TIMEOUT}s for server ready...")
         if not wait_for_server(BOOT_TIMEOUT):
             print(f"[-] Server failed to start within {BOOT_TIMEOUT}s. Check {model_error_log}")
-            with open(report_file, "a") as f:
+            with open(report_file, "a", encoding="utf-8") as f:
                 f.write(f"## Model: {model_alias}\n\n")
                 f.write(f"**FAILED** — server did not start within {BOOT_TIMEOUT}s.\n")
                 f.write(f"See error log: `{model_error_log}`\n\n---\n\n")
@@ -270,7 +447,7 @@ for model_alias, model_cfg in models.items():
 
         print("    Server online. Starting benchmark...\n")
 
-        with open(report_file, "a") as f:
+        with open(report_file, "a", encoding="utf-8") as f:
             f.write(f"## Model: {model_alias}\n\n")
             f.write(f"- **Context:** {context}\n")
             f.write(f"- **GPU Layers:** {gpu_layers}\n")
@@ -287,9 +464,10 @@ for model_alias, model_cfg in models.items():
                 res = requests.post(
                     f"http://127.0.0.1:{PORT}/v1/chat/completions",
                     json={
-                        "messages":    [{"role": "user", "content": p["text"]}],
-                        "temperature": 0.1,
-                        "max_tokens":  2048,
+                        "model":         model_alias,
+                        "messages":      [{"role": "user", "content": p["text"]}],
+                        "temperature":   TEMPERATURE,
+                        "max_tokens":    MAX_TOKENS,
                     },
                     timeout=INFER_TIMEOUT,
                 )
@@ -303,16 +481,29 @@ for model_alias, model_cfg in models.items():
                     time_taken       = end_time - start_time
                     tps              = tokens_generated / time_taken if time_taken > 0 else 0
 
+                    # llama.cpp stage telemetry — prefill + decode breakdown.
+                    timings                = data.get("timings", {})
+                    prompt_ms              = timings.get("prompt_ms", 0.0)
+                    prompt_per_second      = timings.get("prompt_per_second", 0.0)
+                    predicted_ms           = timings.get("predicted_ms", 0.0)
+                    predicted_per_second   = timings.get("predicted_per_second", 0.0)
+
                     tps_list.append(tps)
                     prompts_run += 1
                     print(f"       Done — {tps:.2f} t/s  "
                           f"({tokens_generated} tokens out / {prompt_tokens} in, "
-                          f"{time_taken:.1f}s)")
+                          f"{time_taken:.1f}s) | "
+                          f"prefill {prompt_per_second:.1f} t/s in {prompt_ms:.0f}ms | "
+                          f"decode {predicted_per_second:.1f} t/s in {predicted_ms:.0f}ms")
 
-                    with open(report_file, "a") as f:
+                    with open(report_file, "a", encoding="utf-8") as f:
                         f.write(f"### {p['id']}\n")
                         f.write(f"| Metric | Value |\n|--------|-------|\n")
-                        f.write(f"| Speed | {tps:.2f} t/s |\n")
+                        f.write(f"| Speed (wall-clock) | {tps:.2f} t/s |\n")
+                        f.write(f"| prompt_ms | {prompt_ms:.2f} |\n")
+                        f.write(f"| prompt_per_second | {prompt_per_second:.2f} tokens/s |\n")
+                        f.write(f"| predicted_ms | {predicted_ms:.2f} |\n")
+                        f.write(f"| predicted_per_second | {predicted_per_second:.2f} tokens/s |\n")
                         f.write(f"| Output tokens | {tokens_generated} |\n")
                         f.write(f"| Input tokens | {prompt_tokens} |\n")
                         f.write(f"| Time | {time_taken:.2f}s |\n\n")
@@ -320,27 +511,27 @@ for model_alias, model_cfg in models.items():
 
                 else:
                     print(f"       [-] HTTP {res.status_code}")
-                    with open(report_file, "a") as f:
+                    with open(report_file, "a", encoding="utf-8") as f:
                         f.write(f"### {p['id']}\n")
                         f.write(f"**ERROR:** HTTP {res.status_code}\n\n---\n\n")
 
             except requests.exceptions.Timeout:
                 elapsed = time.time() - start_time
                 print(f"       [-] TIMEOUT after {elapsed:.0f}s on {p['id']}")
-                with open(report_file, "a") as f:
+                with open(report_file, "a", encoding="utf-8") as f:
                     f.write(f"### {p['id']}\n")
                     f.write(f"**ERROR:** Inference timed out after {INFER_TIMEOUT}s\n\n---\n\n")
 
             except requests.exceptions.RequestException as e:
                 print(f"       [-] Request error on {p['id']}: {e}")
-                with open(report_file, "a") as f:
+                with open(report_file, "a", encoding="utf-8") as f:
                     f.write(f"### {p['id']}\n")
                     f.write(f"**ERROR:** {e}\n\n---\n\n")
 
         model_elapsed = time.time() - model_start
         avg_tps       = sum(tps_list) / len(tps_list) if tps_list else 0
 
-        with open(report_file, "a") as f:
+        with open(report_file, "a", encoding="utf-8") as f:
             f.write(f"**Total time for {model_alias}:** {model_elapsed:.1f}s\n")
             f.write(f"**Average speed:** {avg_tps:.2f} t/s\n\n---\n\n")
 
@@ -348,7 +539,7 @@ for model_alias, model_cfg in models.items():
 
     except Exception as e:
         print(f"[-] Unexpected error for {model_alias}: {e}")
-        with open(report_file, "a") as f:
+        with open(report_file, "a", encoding="utf-8") as f:
             f.write(f"## Model: {model_alias}\n\n")
             f.write(f"**FATAL ERROR:** {e}\n\n---\n\n")
 
@@ -376,6 +567,6 @@ print(f"[+] Benchmark complete.")
 print(f"    Report: {report_file}")
 print(f"{'='*60}\n")
 
-with open(report_file, "a") as f:
+with open(report_file, "a", encoding="utf-8") as f:
     f.write(f"## Run Complete\n\n")
     f.write(f"**Finished:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")

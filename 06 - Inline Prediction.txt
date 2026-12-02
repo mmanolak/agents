@@ -1,0 +1,26 @@
+##############################################################################################
+###                                    Inline Prediction                                   ###
+###                  Paths updated for theme-folder layout (~/ai_vault/Prediction/)        ###
+###                  Hosted via LM Studio on MikTex (Quadro P2000 GPU 0, port 1234)        ###
+##############################################################################################
+#
+# MIKTEX GPU & SERVER NOTES (Verified 2026-12-01, Driver 582.28):
+#   - Endpoint: http://127.0.0.1:1234/v1  (LM Studio default port 1234)
+#   - GPU 0: NVIDIA Quadro P2000 (5,120 MiB VRAM) — dedicated inline prediction card
+#   - GPU 1: NVIDIA GeForce GTX 1080 Ti (11,264 MiB VRAM) — dedicated to other workloads
+#   - Strict ceiling: <= ~4.5 GB model weights + KV cache to fit cleanly on GPU 0 (5 GB).
+#
+##############################################################################################
+
+
+# B1 — Granite-4.0-H-Tiny (Q5_K_M)  [CHAMPION — ACTIVE IN LM STUDIO]
+# ROLE: On-Demand Complex Code & Docstring Assistant (Manual Tab-Trigger)
+# Context: 8192 | 4.07 GB in LM Studio (4.7 GB GGUF) | Platform: CUDA — GPU 0 (Quadro P2000)
+# Live Footprint: 4,325 / 5,120 MiB VRAM (ctx 8192, parallel 4, TTL 1h)
+# Quality: 66/100 (accuracy champ of 19 autocomplete models; 37ms / ~164 t/s measured on former 3060 Ti)
+# Best for Python function bodies, decorators, error handlers. Weak on LaTeX/SQL.
+# Vault Source: /mnt/ai_vault/Prediction/ibm/granite-4.0-h-tiny-Q5_K_M.gguf
+
+
+# QUEUED CHALLENGERS (stored on FishTex ~/ai_vault/Prediction/; all fit <= 5 GB P2000 + FIM):
+#   jolovicdev/Qwen2.5-Coder-1.5B-LF-FIM-Heavy   (Q8_0 ~1.6 GB — fast ghost text)

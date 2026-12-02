@@ -1,0 +1,135 @@
+##############################################################################################
+###                                       Generalist                                       ###
+###          Rebuilt 2026-08-28, updated 2026-08-30 — paths + A4 speed data confirmed      ###
+###     Updated 2026-12-01 — optimal llama-server flags (-lm none, -ctk/-ctv q8_0, MTP)    ###
+##############################################################################################
+#
+# METHODOLOGY: scores merged across all Generalist bench runs to date (qualitative harness,
+# keyword/pattern grading — NOT execution). Ranked by clean-answer count first (PASS or
+# PASS_WITH_CAVEAT out of total prompts attempted), then average score, since a model
+# proven clean across more prompts is more trustworthy than a higher score on fewer.
+#
+##############################################################################################
+
+
+# S1 — Qwen3.8-27B-Fable-Distill (Q6_K, TeichAI)
+# ROLE: Primary Generalist
+# Platform: Vulkan1 or ROCm (near-identical, Vulkan slightly ahead)
+#
+# BENCH: 95.3 avg | 16/16 clean answers across two independent runs — highest reliability
+#   and sample depth of any model tested. Zero misses.
+# SPEED: 9.3 t/s | 33.9s (vulkan) / 41.3s (rocm) avg latency
+
+pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /mnt/ai_vault/Generalist/TeichAI/Qwen3.8-27B-Fable-Distill-GGUF/Qwen3.8-27B-Fable-Distill-Q6_K.gguf \
+    --alias "Qwen3.8-27B-Fable-Distill" \
+    --jinja --chat-template-kwargs '{"preserve_thinking":true}' \
+    -c 262144 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+
+
+# A1 — Qwythos-27B-MTP (Q6_K, empero-ai)
+# ROLE: Secondary Generalist
+# Platform: Vulkan1 or ROCm
+#
+# BENCH: 92.0 avg | 16/16 clean — same perfect reliability as S1.
+# SPEED: 9.1 t/s | 104-108s avg latency — SLOWEST model in this pool by a wide margin.
+#   Confirmed independently in both the coder and generalist benches, not a one-off.
+#   Weigh this against S1's ~35s latency before choosing between them for interactive use.
+#   (Launch updated 2026-12-01 with embedded draft-mtp enabled to accelerate decode.)
+
+pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /mnt/ai_vault/Generalist/empero-ai/Qwythos-27B-v1-GGUF/Qwythos-27B-MTP-Q6_K.gguf \
+    --alias "Qwythos-27B-MTP" \
+    --jinja --chat-template-kwargs '{"preserve_thinking":true}' \
+    --spec-type draft-mtp --spec-draft-n-max 2 --spec-draft-p-min 0.65 \
+    -c 1048576 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+
+
+# A2 — Qwen3.8-9B (Q8_0, empero-ai)
+# ROLE: Fast/lightweight Generalist — best efficiency pick in the pool
+# Platform: Vulkan1 or ROCm
+#
+# BENCH: 91.7 avg | 16/16 clean — perfect reliability, smallest model in the top tier.
+# SPEED: 22.6 t/s | 21-25s avg latency — roughly 2x faster than S1/A1 at only 3-4 points
+#   lower score. Genuinely strong quality-per-second trade if latency matters more than
+#   the last few points of score.
+
+pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /mnt/ai_vault/Generalist/empero-ai/Qwen3.8-9B-Distill-GGUF/Qwen3.8-9B-Q8_0.gguf \
+    --alias "Qwen3.8-9B" \
+    --jinja \
+    -c 262144 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+
+
+# A3 — qwen3.8-27b-opus-distill (Q6_K, rico03)
+# ROLE: Dual-role Generalist — also Writer A2 (see 04-Writer.txt; scored 91.5-92.8 in Coder testing)
+# Platform: Vulkan1 or ROCm
+#
+# BENCH: 89.7 avg | 16/16 clean — proven reliable in both Coder and Generalist testing,
+#   the only model in the fleet confirmed strong across both categories.
+# SPEED: 8.9-9.4 t/s | 15.7-16.0s (coder bench) / 55-57s (generalist bench) — latency
+#   varies meaningfully by task type; genuinely slower on longer generalist answers.
+
+pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /mnt/ai_vault/Generalist/rico03/Qwen3.8-27B-Claude-Opus-Reasoning-Distilled-GGUF/qwen3.8-27b-opus-distill.Q6_K.gguf \
+    --alias "Qwen3.8-27B-Opus-Distill" \
+    --jinja --chat-template-kwargs '{"preserve_thinking":true}' \
+    -c 262144 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+
+
+# A4 — GPT-OSS-120B (Heretic, Q8_0, bartowski)   [confirmed mid-tier, not provisional]
+# ROLE: Heavyweight Generalist reserve — use when the other 4 aren't available/loaded,
+#   not as a default pick
+# Platform: Vulkan1
+#
+# BENCH: full 4-prompt re-run at 600s timeout / 4000 max_tokens — no longer thin data.
+#   3/4 clean (identity_summary 100, python_coding 85, reasoning_short 100) + sysadmin_triage
+#   avg 85.4 | confirmed real, not a truncation artifact. 56.7 was lowest score.
+# SPEED: 7.0 t/s |
+#   144.3s avg latency across all 4 prompts — dramatically slower than every other
+#   Generalist candidate tested, kept or not (next-slowest kept model, A1-Qwythos, is
+#   9.1 t/s / 104-108s; A4 is worse on both axes). Also carries a real ~30-60s+ cold-load
+#   penalty for the 63gb file (not counted above), the most load-expensive model in the
+#   fleet. CONFIRMS A4 stays a documented fallback, not a candidate for promotion — no
+#   Generalist swap case exists against the kept top-4 on either score or speed.
+#
+# CONFIRMED WEAKNESS (root-caused, not a scoring fluke): on the sysadmin_triage retest, the
+#   model stopped generation ON ITS OWN (finish_reason="stop", used only 1961 of 4000
+#   available tokens — plenty of budget left) after fully detailing stages 0-3 of its own
+#   8-stage plan, then never reached stages 4-8 (decide what to keep, back up, delete
+#   safely) — exactly the part of its own outline that would answer the actual question.
+#   It never used the words disk/storage/space anywhere in a 710-word response about disk
+#   usage. This is a genuine reliability issue: confident, well-formatted, self-abandoning
+#   mid-plan on moderately long multi-stage tasks, with no error surfaced to flag it.
+# Verdict: solid on short/bounded tasks (2 of its 3 clean scores were quick, contained
+#   answers). Do not trust it unsupervised on longer multi-stage requests without checking
+#   the output actually finished the plan it announced.
+
+pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /mnt/ai_vault/Generalist/bartowski/kldzj_gpt-oss-120b-heretic-Q8_0-00001-of-00002.gguf \
+    --alias "GPT-OSS-120B-Heretic" \
+    --jinja \
+    -c 131072 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
