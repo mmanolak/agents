@@ -1,0 +1,134 @@
+##############################################################################################
+###                                    Gufo Engine Roster                                  ###
+###                    Strix Halo (gfx1151, 128GB) — Built 2026-11-20                      ###
+##############################################################################################
+#
+# UPDATES:
+#   - 2026-12-01: Initial Strix Halo Podman roster baseline.
+#   - 2026-12-03: Huihui-Qwen3.8-27B-Q8 retired; Laguna-S-2.1 added at S2; Flash-Next moved
+#                 to A2; --max-tokens caps & rank tags added.
+#   - 2026-12-04: All slots migrated from deprecated gufo-laguna / Podman to native unified
+#                 gufo 0.37.0 (/srv/projects/shared/gufo/result/bin/gufo, draft=3 patch);
+#                 Laguna-S-2.1 locked at 262k ctx; keeper weights & DFlash2 drafters migrated
+#                 to WD Black (/home/fishtex/ai_vault/Gufo/).
+#
+# PLATFORM & ENGINE NOTES:
+#   - Host: FishTex (AMD Ryzen AI MAX+ 395 / Radeon 8060S gfx1151, 124 GiB usable, Fedora 43,
+#     Kernel 7.3.4, SELinux Enforcing, ROCm / HIP native + XDNA2 NPU accel0 [PASS]).
+#   - Native Gufo Binary: /srv/projects/shared/gufo/result/bin/gufo (v0.37.0, branch
+#     test/laguna-draft-3: max_draft_tokens=3 default, 45% DFlash2 gate default).
+#   - Port: 8081 (keeps host port 8080 clear for llama.cpp, 3000 for Open WebUI, 11434 for Ollama).
+#   - Open WebUI Connection: Admin Panel -> Settings -> Connections -> OpenAI API ->
+#       http://100.73.190.93:8081/v1 (Auth: None or Bearer "none").
+#   - Cline / VS Code Connection: API Provider = OpenAI Compatible,
+#       Base URL = http://100.73.190.93:8081/v1, Custom Model ID = exact --served-model-name below.
+#   - STRICT NAME RULE: Gufo rejects requests whose "model" field does not match --served-model-name
+#     (unlike llama.cpp). Always match the client Model ID to the --served-model-name flag.
+#   - MAX TOKENS RULE: --max-tokens sets the server-side default response cap (clients can override),
+#     and reasoning tokens count toward it. Set client max_tokens >= 16384 on thinking models.
+#   - STRICT QUANT/TEMPLATE RULE: Only run one Gufo server at a time on port 8081.
+#
+# SHARED UTILITY COMMANDS:
+#   Hardware check:
+#     /srv/projects/shared/gufo/result/bin/gufo diagnose
+#   Verify live endpoint & served model ID:
+#     curl http://127.0.0.1:8081/v1/models
+#   Stop active Gufo server (native or legacy container):
+#     pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; podman stop gufo-active 2>/dev/null || true
+#
+##############################################################################################
+
+
+# S1 — Huihui-Qwen3.8-27B-abliterated (UD-Q4_K_XL, huihui-ai) + DFlash2
+# RANK & PURPOSE: Gufo #1 (S1) — Primary Fast Uncensored Daily Driver (Cline, Perplexity MCP, Research)
+# Context: 131,072 configured (262,144 native) | Server max tokens: 16,384 | ~17.4 GB + 1.1 GB DFlash2
+# Platform: Native gufo 0.37.0 (gfx1151) | Speculative: DFlash2 (Qwen3.8-27B-DFlash2-Q4_K_M.gguf)
+#
+# SOURCE: https://huggingface.co/huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF
+# MEASURED (2026-12-03): 36.0 t/s wall-clock (Code, 37.6 t/s decode) / 26.5 t/s (General, 30.7 t/s decode) —
+#   3.1x faster on Code and 2.4x faster on General than llama.cpp (~11 t/s) on the same hardware.
+# NOTES: First 15 layers unablated to preserve reasoning/coding quality. Requires --max-tokens 16384
+#   (and client max_tokens >= 16384) so long thinking chains don't starve at 4,096 tokens, or pass
+#   --think off for direct answers.
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+/srv/projects/shared/gufo/result/bin/gufo serve llm \
+      --model /home/fishtex/ai_vault/Gufo/Huihui-Qwen3.8-27B/Huihui-Qwen3.8-27B-abliterated-UD-Q4_K_XL.gguf \
+      --speculative dflash2 \
+      --dflash-model /home/fishtex/ai_vault/Gufo/Qwen3.8-27B-DFlash2-Q4_K_M.gguf \
+      --served-model-name Huihui-Qwen3.8-27B-Q4 \
+      --host 0.0.0.0 --port 8081 \
+      --context 131072 --max-tokens 16384 \
+      --cache-disk /home/fishtex/gufo_sandbox/cache --cache-disk-bytes 17179869184
+
+
+
+
+# S2 — Laguna-S-2.1-UD-Q5_K_XL (Unsloth, 118B MoE) + DFlash2   [FINALIZED 2026-12-04]
+# RANK & PURPOSE: Gufo #2 (S2) — Zero-Loop Generalist, Econometrics & Fast 262k Document Extractor
+# Context: 262,144 (full native) | Server max tokens: 8,192 | KV cache: q8_0 (~114.6 GiB total alloc)
+# Platform: Native gufo 0.37.0 (branch test/laguna-draft-3)
+# Speculative: --speculative dflash2 (max_draft_tokens=3 default, 45% gate default)
+#
+# MEASURED (2026-12-04, draft=3, 45% gate):
+#   - Code: 27.8 t/s mean decode / 25.7 t/s wall (up to 30.1 t/s decode on Python OLS, 62.7%–80.5% acc)
+#   - General / Math: 24.2 t/s decode on hedonic math (54.5% acc); 21.8–22.4 t/s on dense prose
+#   - Long-Context (12k doc @ 262k ctx): 1,083.0 t/s prefill | 23.9 t/s decode (61.2% acc) | 18.95s wall
+# NOTES: Zero 4,096-token thinking loops across 8/8 prompts; 100% extraction accuracy at 262k context.
+#   Strong on Python, Julia code structure, econometrics, and appraisal HBU; double-check R sf syntax
+#   (watch for `by_element = TRUE` vs. `st_nearest_feature()`).
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+LAGUNA_KV_CACHE_TYPE=q8_0 /srv/projects/shared/gufo/result/bin/gufo serve llm \
+      --model /home/fishtex/ai_vault/Gufo/UD-Q5_K_XL/Laguna-S-2.1-UD-Q5_K_XL-00001-of-00003.gguf \
+      --speculative dflash2 \
+      --dflash-model /home/fishtex/ai_vault/Gufo/Laguna-S-2.1/laguna-s-2.1-DFlash-BF16-gufo.gguf \
+      --served-model-name Laguna-S-2.1-UD-Q5_K_XL \
+      --host 0.0.0.0 --port 8081 \
+      --context 262144 --max-tokens 8192 --sessions 1
+
+
+
+
+# A1 — Qwen3.8-27B High-Fidelity Uncensored Specialist (Q6 Replacement Candidate) + DFlash2
+# RANK & PURPOSE: Gufo #3 (A1) — High-Fidelity Q6 Writing & Deep Analysis Specialist (replaces Q8)
+# Context: 131,072 configured (262,144 native) | Server max tokens: 16,384
+# Platform: Native gufo 0.37.0 (gfx1151) | Speculative: DFlash2 (Qwen3.8-27B-DFlash2-Q4_K_M.gguf)
+#
+# TESTING ON CRUCIAL P3: Currently points to ttindall/Qwen3.8-27B-Defiance-Uncensored-Q6_K_P.gguf
+#   in /mnt/ai_vault/testing/gufo_challengers/ttindall/ (compare head-to-head against T1
+#   dealignai/Qwen3.8-27B-CRACK-Q6_K.gguf, then promote winner to /home/fishtex/ai_vault/Gufo/).
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+/srv/projects/shared/gufo/result/bin/gufo serve llm \
+      --model /mnt/ai_vault/testing/gufo_challengers/ttindall/Qwen3.8-27B-Defiance-Uncensored-Q6_K_P.gguf \
+      --speculative dflash2 \
+      --dflash-model /home/fishtex/ai_vault/Gufo/Qwen3.8-27B-DFlash2-Q4_K_M.gguf \
+      --served-model-name Qwen3.8-27B-Q6 \
+      --host 0.0.0.0 --port 8081 \
+      --context 131072 --max-tokens 16384 \
+      --cache-disk /home/fishtex/gufo_sandbox/cache --cache-disk-bytes 17179869184
+
+
+
+
+# A2 — Qwen3.8-Flash-Next-Uncensored (Q4_K_XL-Gufo, SenseiHans / OrcaRouter)   [demoted from S3 2026-12-03]
+# RANK & PURPOSE: Gufo #4 (A2) — Heavyweight Long-Context Prefill & Extraction Specialist (125B MoE / ~6B active)
+# Context: 65,536 configured (262,144 native / 1M YaRN) | Server max tokens: 16,384 | ~104 GiB on disk (3 shards)
+# Platform: Native gufo 0.37.0 (gfx1151) | Speculative: off
+#
+# SOURCE: https://huggingface.co/SenseiHans/Qwen3.8-Flash-Next-Uncensored-Q4_K_XL-Gufo
+# MEASURED (2026-12-03): 29.7 t/s (Code) / 28.1 t/s (General) | 1,684.7 t/s 12k prefill (7.2s TTFT — fastest
+#   long-context prefill in the entire Dec 3 sweep).
+# NOTES: Demoted from S-tier to A2 specialist because deep thinking chains hit the 4,096-token ceiling on
+#   R1 and Q1-Q4. Always run with --max-tokens 16384 (and client max_tokens >= 16384).
+#   MEMORY WARNING: Uses ~86-115 GiB of FishTex's 124 GiB unified RAM. Stop llama.cpp first; keep --context
+#   at 65536 unless btop confirms headroom for 131072.
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+/srv/projects/shared/gufo/result/bin/gufo serve llm \
+      --model /home/fishtex/ai_vault/Gufo/SenseiHans-Flash-Next/Qwen3.8-Flash-Next-Uncensored-Q4_K_XL-Gufo-00001-of-00003.gguf \
+      --served-model-name Qwen3.8-Flash-Next-Uncensored \
+      --host 0.0.0.0 --port 8081 \
+      --context 65536 --max-tokens 16384 --sessions 1 \
+      --cache-disk /home/fishtex/gufo_sandbox/cache --cache-disk-bytes 17179869184

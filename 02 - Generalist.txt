@@ -1,30 +1,41 @@
 ##############################################################################################
 ###                                       Generalist                                       ###
-###          Rebuilt 2026-08-28, updated 2026-08-30 — paths + A4 speed data confirmed      ###
-###     Updated 2026-12-01 — optimal llama-server flags (-lm none, -ctk/-ctv q8_0, MTP)    ###
+###                    Strix Halo (gfx1151, 128GB) — Rebuilt 2026-08-28                    ###
 ##############################################################################################
+#
+# UPDATES:
+#   - 2026-08-30: Paths + A4 speed data confirmed.
+#   - 2026-12-01: Optimal llama-server flags (-lm none, -ctk/-ctv q8_0, MTP).
+#   - 2026-12-03: Tiel-Coder-35B promoted to S1; Ornith-122B & Hemmingway added;
+#                 GPT-OSS-120B-Heretic retired; server -n output floors added.
+#   - 2026-12-04: Integrated Gufo 0.37.0 models directly by earned rank (Laguna-S-2.1 at S2,
+#                 Huihui-Qwen3.8-27B at A3, Flash-Next at A5); migrated Fable-Distill (A1),
+#                 Hemmingway-1 Q6_K (A2), and Ornith-1.5-122B (A6) to native gufo 0.37.0;
+#                 synced all keeper paths to WD Black (/home/fishtex/ai_vault/).
 #
 # METHODOLOGY: scores merged across all Generalist bench runs to date (qualitative harness,
-# keyword/pattern grading — NOT execution). Ranked by clean-answer count first (PASS or
-# PASS_WITH_CAVEAT out of total prompts attempted), then average score, since a model
-# proven clean across more prompts is more trustworthy than a higher score on fewer.
+# keyword/pattern grading — NOT execution) plus 2026-12-03 / 2026-12-04 Strix Halo (gfx1151)
+# cross-engine suites (econometrics, appraisal/HBU, GIS, strict formatting, 12k–262k extraction).
 #
 ##############################################################################################
 
 
-# S1 — Qwen3.8-27B-Fable-Distill (Q6_K, TeichAI)
-# ROLE: Primary Generalist
-# Platform: Vulkan1 or ROCm (near-identical, Vulkan slightly ahead)
+# S1 — Tiel-Coder-35B (A3B-MTP, UD-Q6_K_XL)   [PROMOTED TO S1 2026-12-03]
+# ROLE: Generalist #1 (S1) — Primary Quantitative Research Workhorse (fastest & highest domain rigor)
+# Context: 262,144 native | Server output cap (-n): 8,192 | Platform: llama.cpp Vulkan0 (port 8080)
 #
-# BENCH: 95.3 avg | 16/16 clean answers across two independent runs — highest reliability
-#   and sample depth of any model tested. Zero misses.
-# SPEED: 9.3 t/s | 33.9s (vulkan) / 41.3s (rocm) avg latency
+# BENCH (2026-12-03): #1 overall across both Code and General suites — delivered the strongest
+#   spatial econometrics (non-monotonic proximity, lot-size mediation confound, SEM), HBU/
+#   appraisal math (caught 8% growth vs. discount rate trap, real options), and GIS precision.
+# SPEED: 58.3 t/s wall-clock (General) / 56.3 t/s (Code) | 734.3 t/s 12k prefill (Vulkan0 + MTP).
+# NOTES: Stays on llama.cpp Vulkan0 (35B-A3B embedded MTP awaits gufo 0.40.0).
 
 pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
-    -m /mnt/ai_vault/Generalist/TeichAI/Qwen3.8-27B-Fable-Distill-GGUF/Qwen3.8-27B-Fable-Distill-Q6_K.gguf \
-    --alias "Qwen3.8-27B-Fable-Distill" \
-    --jinja --chat-template-kwargs '{"preserve_thinking":true}' \
-    -c 262144 -t 16 -ngl 999 --parallel 1 \
+    -m /home/fishtex/ai_vault/Keepers/peculiar-ragdoll/Tiel-Coder-35B-A3B-MTP-UD-Q6_K_XL.gguf \
+    --alias "Tiel-Coder-35B" \
+    --jinja \
+    --spec-type draft-mtp --spec-draft-n-max 1 --spec-draft-p-min 0.8 \
+    -c 262144 -n 8192 -t 16 -ngl 999 --parallel 1 \
     -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
     --ubatch-size 4096 --batch-size 4096 \
     -ctk q8_0 -ctv q8_0
@@ -32,43 +43,104 @@ pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
 
 
 
-# A1 — Qwythos-27B-MTP (Q6_K, empero-ai)
-# ROLE: Secondary Generalist
-# Platform: Vulkan1 or ROCm
+# S2 — Laguna-S-2.1-UD-Q5_K_XL (Unsloth, 118B MoE) + DFlash2   [INTEGRATED FROM GUFO 2026-12-04]
+# ROLE: Generalist #2 (S2) — Zero-Loop Generalist, Econometrics & 262k Long-Document Extractor
+# Context: 262,144 (full native) | Server max tokens: 8,192 | KV cache: q8_0
+# Platform: Native gufo 0.37.0 (port 8081, branch test/laguna-draft-3)
+# Speculative: --speculative dflash2 (max_draft_tokens=3 default, 45% gate default)
 #
-# BENCH: 92.0 avg | 16/16 clean — same perfect reliability as S1.
-# SPEED: 9.1 t/s | 104-108s avg latency — SLOWEST model in this pool by a wide margin.
-#   Confirmed independently in both the coder and generalist benches, not a one-off.
-#   Weigh this against S1's ~35s latency before choosing between them for interactive use.
-#   (Launch updated 2026-12-01 with embedded draft-mtp enabled to accelerate decode.)
+# MEASURED (2026-12-04, draft=3, 45% gate): 27.8 t/s mean Code / 24.2 t/s hedonic math /
+#   21.8–22.4 t/s dense prose | 1,083.0 t/s prefill @ 262k ctx (18.95s wall, 100% extraction).
+# NOTES: Only Gufo-family model with zero 4,096-token thinking loops across 8/8 prompts.
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+LAGUNA_KV_CACHE_TYPE=q8_0 /srv/projects/shared/gufo/result/bin/gufo serve llm \
+    --model /home/fishtex/ai_vault/Gufo/UD-Q5_K_XL/Laguna-S-2.1-UD-Q5_K_XL-00001-of-00003.gguf \
+    --speculative dflash2 \
+    --dflash-model /home/fishtex/ai_vault/Gufo/Laguna-S-2.1/laguna-s-2.1-DFlash-BF16-gufo.gguf \
+    --served-model-name Laguna-S-2.1-UD-Q5_K_XL \
+    --host 0.0.0.0 --port 8081 \
+    --context 262144 --max-tokens 8192 --sessions 1
+
+
+
+
+# A1 — Qwen3.8-27B-Fable-Distill (Q6_K, TeichAI) + DFlash2   [MIGRATED TO GUFO 2026-12-04]
+# ROLE: Generalist #3 (A1) — High-Fidelity Qualitative & Creative-Leaning General Baseline
+# Context: 131,072 configured (262,144 native) | Server max tokens: 16,384
+# Platform: Native gufo 0.37.0 (port 8081) | Speculative: DFlash2 (Qwen3.8-27B-DFlash2-Q4_K_M.gguf)
+#
+# BENCH: 95.3 avg | 16/16 clean answers across two independent runs — zero misses.
+# SPEED: ~22–25 t/s General / ~29–31 t/s Code on gufo + DFlash2 (vs. 9.3 t/s on llama.cpp).
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+/srv/projects/shared/gufo/result/bin/gufo serve llm \
+    --model /home/fishtex/ai_vault/Generalist/TeichAI/Qwen3.8-27B-Fable-Distill-GGUF/Qwen3.8-27B-Fable-Distill-Q6_K.gguf \
+    --speculative dflash2 \
+    --dflash-model /home/fishtex/ai_vault/Gufo/Qwen3.8-27B-DFlash2-Q4_K_M.gguf \
+    --served-model-name Qwen3.8-27B-Fable-Distill \
+    --host 0.0.0.0 --port 8081 \
+    --context 131072 --max-tokens 16384 \
+    --cache-disk /home/fishtex/gufo_sandbox/cache --cache-disk-bytes 17179869184
+
+
+
+
+# A2 — Hemmingway-1 (27B, Qwen3.8-27B base, Q6_K) + DFlash2   [UPDATED 2026-12-04 — Q8_0 -> Q6_K + GUFO]
+# ROLE: Generalist #4 (A2) — Zero-Loop Dependable Generalist & Human-Register Communicator
+# Context: 131,072 configured (262,144 native) | Server max tokens: 16,384
+# Platform: Native gufo 0.37.0 (port 8081) | Speculative: DFlash2 (Qwen3.8-27B-DFlash2-Q4_K_M.gguf)
+#
+# BASE & NOTES: Built on Qwen/Qwen3.8-27B (27B dense). Benchmarked 8/8 complete answers
+#   (3/3 Code, 5/5 General on Vulkan0 MTP at 19.2–21.5 t/s) with zero empty-cap failures and
+#   caught the 8% appreciation vs. discount rate trap on Q2. Swapped from retired Q8_0 to
+#   verified Hemmingway-1.Q6_K.gguf on native gufo + DFlash2 (~22–25 t/s General / ~29–31 t/s Code).
+#   Pass --think off if you want faster direct responses without thinking blocks.
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+/srv/projects/shared/gufo/result/bin/gufo serve llm \
+    --model /home/fishtex/ai_vault/Generalist/mradermacher/Hemmingway-1.Q6_K.gguf \
+    --speculative dflash2 \
+    --dflash-model /home/fishtex/ai_vault/Gufo/Qwen3.8-27B-DFlash2-Q4_K_M.gguf \
+    --served-model-name Hemmingway-1 \
+    --host 0.0.0.0 --port 8081 \
+    --context 131072 --max-tokens 16384 \
+    --cache-disk /home/fishtex/gufo_sandbox/cache --cache-disk-bytes 17179869184
+
+
+
+
+# A3 — Huihui-Qwen3.8-27B-abliterated (UD-Q4_K_XL) + DFlash2   [INTEGRATED FROM GUFO 2026-12-04]
+# ROLE: Generalist #5 (A3) | Coder #2 (S2) — Fast Uncensored Daily Driver & Research Assistant
+# Context: 131,072 configured (262,144 native) | Server max tokens: 16,384 | ~17.4 GB + 1.1 GB DFlash2
+# Platform: Native gufo 0.37.0 (port 8081) | Speculative: DFlash2 (Qwen3.8-27B-DFlash2-Q4_K_M.gguf)
+#
+# MEASURED (2026-12-03): 26.5 t/s General (30.7 t/s decode) / 36.0 t/s Code (37.6 t/s decode).
+# NOTES: First 15 layers unablated; always set client max_tokens >= 16384 or pass --think off.
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+/srv/projects/shared/gufo/result/bin/gufo serve llm \
+    --model /home/fishtex/ai_vault/Gufo/Huihui-Qwen3.8-27B/Huihui-Qwen3.8-27B-abliterated-UD-Q4_K_XL.gguf \
+    --speculative dflash2 \
+    --dflash-model /home/fishtex/ai_vault/Gufo/Qwen3.8-27B-DFlash2-Q4_K_M.gguf \
+    --served-model-name Huihui-Qwen3.8-27B-Q4 \
+    --host 0.0.0.0 --port 8081 \
+    --context 131072 --max-tokens 16384 \
+    --cache-disk /home/fishtex/gufo_sandbox/cache --cache-disk-bytes 17179869184
+
+
+
+
+# A4 — Qwen3.8-9B (Q6_K, empero-ai)
+# ROLE: Generalist #6 (A4) — Persistent Lightweight Efficiency Pick (port 8080)
+# Context: 262,144 confirmed native | Server output cap (-n): 8,192 | Platform: llama.cpp Vulkan0 (port 8080)
+# NOTES: Stays on llama.cpp Vulkan0 (no 9B DFlash2 drafter; runs persistently without occupying 8081).
 
 pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
-    -m /mnt/ai_vault/Generalist/empero-ai/Qwythos-27B-v1-GGUF/Qwythos-27B-MTP-Q6_K.gguf \
-    --alias "Qwythos-27B-MTP" \
-    --jinja --chat-template-kwargs '{"preserve_thinking":true}' \
-    --spec-type draft-mtp --spec-draft-n-max 2 --spec-draft-p-min 0.65 \
-    -c 1048576 -t 16 -ngl 999 --parallel 1 \
-    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
-    --ubatch-size 4096 --batch-size 4096 \
-    -ctk q8_0 -ctv q8_0
-
-
-
-
-# A2 — Qwen3.8-9B (Q8_0, empero-ai)
-# ROLE: Fast/lightweight Generalist — best efficiency pick in the pool
-# Platform: Vulkan1 or ROCm
-#
-# BENCH: 91.7 avg | 16/16 clean — perfect reliability, smallest model in the top tier.
-# SPEED: 22.6 t/s | 21-25s avg latency — roughly 2x faster than S1/A1 at only 3-4 points
-#   lower score. Genuinely strong quality-per-second trade if latency matters more than
-#   the last few points of score.
-
-pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
-    -m /mnt/ai_vault/Generalist/empero-ai/Qwen3.8-9B-Distill-GGUF/Qwen3.8-9B-Q8_0.gguf \
+    -m /home/fishtex/ai_vault/Generalist/empero-ai/Qwen3.8-9B-Distill-GGUF/Qwen3.8-9B-Q6_K.gguf \
     --alias "Qwen3.8-9B" \
     --jinja \
-    -c 262144 -t 16 -ngl 999 --parallel 1 \
+    -c 262144 -n 8192 -t 16 -ngl 999 --parallel 1 \
     -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
     --ubatch-size 4096 --batch-size 4096 \
     -ctk q8_0 -ctv q8_0
@@ -76,60 +148,38 @@ pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
 
 
 
-# A3 — qwen3.8-27b-opus-distill (Q6_K, rico03)
-# ROLE: Dual-role Generalist — also Writer A2 (see 04-Writer.txt; scored 91.5-92.8 in Coder testing)
-# Platform: Vulkan1 or ROCm
+# A5 — Qwen3.8-Flash-Next-Uncensored (Q4_K_XL-Gufo, SenseiHans)   [INTEGRATED FROM GUFO 2026-12-04]
+# ROLE: Generalist #7 (A5) | Writer #7 (A5) — Fastest Long-Context Prefill Specialist (125B MoE)
+# Context: 65,536 configured (262,144 native / 1M YaRN) | Server max tokens: 16,384 | ~104 GiB on disk
+# Platform: Native gufo 0.37.0 (port 8081) | Speculative: off
 #
-# BENCH: 89.7 avg | 16/16 clean — proven reliable in both Coder and Generalist testing,
-#   the only model in the fleet confirmed strong across both categories.
-# SPEED: 8.9-9.4 t/s | 15.7-16.0s (coder bench) / 55-57s (generalist bench) — latency
-#   varies meaningfully by task type; genuinely slower on longer generalist answers.
+# MEASURED (2026-12-03): 1,684.7 t/s 12k prefill (7.2s TTFT — fastest in sweep) | 28.1 t/s General / 29.7 t/s Code.
+# MEMORY WARNING: Uses ~86–115 GiB unified RAM; stop llama-server first and keep --context 65536.
 
-pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
-    -m /mnt/ai_vault/Generalist/rico03/Qwen3.8-27B-Claude-Opus-Reasoning-Distilled-GGUF/qwen3.8-27b-opus-distill.Q6_K.gguf \
-    --alias "Qwen3.8-27B-Opus-Distill" \
-    --jinja --chat-template-kwargs '{"preserve_thinking":true}' \
-    -c 262144 -t 16 -ngl 999 --parallel 1 \
-    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
-    --ubatch-size 4096 --batch-size 4096 \
-    -ctk q8_0 -ctv q8_0
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+/srv/projects/shared/gufo/result/bin/gufo serve llm \
+    --model /home/fishtex/ai_vault/Gufo/SenseiHans-Flash-Next/Qwen3.8-Flash-Next-Uncensored-Q4_K_XL-Gufo-00001-of-00003.gguf \
+    --served-model-name Qwen3.8-Flash-Next-Uncensored \
+    --host 0.0.0.0 --port 8081 \
+    --context 65536 --max-tokens 16384 --sessions 1 \
+    --cache-disk /home/fishtex/gufo_sandbox/cache --cache-disk-bytes 17179869184
 
 
 
 
-# A4 — GPT-OSS-120B (Heretic, Q8_0, bartowski)   [confirmed mid-tier, not provisional]
-# ROLE: Heavyweight Generalist reserve — use when the other 4 aren't available/loaded,
-#   not as a default pick
-# Platform: Vulkan1
+# A6 — Ornith-1.5-122B-UNCENSORED (Q4_K_M, dealignai)   [TESTING ON CRUCIAL P3 — T2 IN 07]
+# ROLE: Generalist #8 (A6) — Heavyweight GIS Methodology & Honest-Citation Specialist (122B MoE)
+# Context: 65,536 configured (262,144 native) | Server max tokens: 16,384
+# Platform: Native gufo 0.37.0 (port 8081)
 #
-# BENCH: full 4-prompt re-run at 600s timeout / 4000 max_tokens — no longer thin data.
-#   3/4 clean (identity_summary 100, python_coding 85, reasoning_short 100) + sysadmin_triage
-#   avg 85.4 | confirmed real, not a truncation artifact. 56.7 was lowest score.
-# SPEED: 7.0 t/s |
-#   144.3s avg latency across all 4 prompts — dramatically slower than every other
-#   Generalist candidate tested, kept or not (next-slowest kept model, A1-Qwythos, is
-#   9.1 t/s / 104-108s; A4 is worse on both axes). Also carries a real ~30-60s+ cold-load
-#   penalty for the 63gb file (not counted above), the most load-expensive model in the
-#   fleet. CONFIRMS A4 stays a documented fallback, not a candidate for promotion — no
-#   Generalist swap case exists against the kept top-4 on either score or speed.
-#
-# CONFIRMED WEAKNESS (root-caused, not a scoring fluke): on the sysadmin_triage retest, the
-#   model stopped generation ON ITS OWN (finish_reason="stop", used only 1961 of 4000
-#   available tokens — plenty of budget left) after fully detailing stages 0-3 of its own
-#   8-stage plan, then never reached stages 4-8 (decide what to keep, back up, delete
-#   safely) — exactly the part of its own outline that would answer the actual question.
-#   It never used the words disk/storage/space anywhere in a 710-word response about disk
-#   usage. This is a genuine reliability issue: confident, well-formatted, self-abandoning
-#   mid-plan on moderately long multi-stage tasks, with no error surfaced to flag it.
-# Verdict: solid on short/bounded tasks (2 of its 3 clean scores were quick, contained
-#   answers). Do not trust it unsupervised on longer multi-stage requests without checking
-#   the output actually finished the plan it announced.
+# NOTES: Upgraded from stock unsloth Q4 to dealignai/Ornith-1.5-122B-Q4_K_M-UNCENSORED (~79.4 GB)
+#   in /mnt/ai_vault/testing/gufo_challengers/dealignai/; promote to /home/fishtex/ai_vault/Generalist/
+#   once Gufo smoke-test passes.
 
-pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
-    -m /mnt/ai_vault/Generalist/bartowski/kldzj_gpt-oss-120b-heretic-Q8_0-00001-of-00002.gguf \
-    --alias "GPT-OSS-120B-Heretic" \
-    --jinja \
-    -c 131072 -t 16 -ngl 999 --parallel 1 \
-    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
-    --ubatch-size 4096 --batch-size 4096 \
-    -ctk q8_0 -ctv q8_0
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+/srv/projects/shared/gufo/result/bin/gufo serve llm \
+    --model /mnt/ai_vault/testing/gufo_challengers/dealignai/Ornith-1.5-122B-Q4_K_M-UNCENSORED.gguf \
+    --served-model-name dealignai-Ornith-1.5-122B-Q4 \
+    --host 0.0.0.0 --port 8081 \
+    --context 65536 --max-tokens 16384 --sessions 1 \
+    --cache-disk /home/fishtex/gufo_sandbox/cache --cache-disk-bytes 17179869184

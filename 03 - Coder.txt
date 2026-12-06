@@ -1,71 +1,119 @@
 ##############################################################################################
 ###                                   Coding Agent, Live                                   ###
-###          Rebuilt 2026-08-27 — exactly 5 kept candidates for VS Code / Cline            ###
-###          Updated 2026-12-01 — S1, A3, A4 paths synced to /mnt/ai_vault/Coder/          ###
-###     Updated 2026-12-01 — optimal llama-server flags (-lm none, -fit off, -ctk/-ctv q8_0) ###
+###                    Strix Halo (gfx1151, 128GB) — Rebuilt 2026-08-27                    ###
 ##############################################################################################
 #
-# METHODOLOGY: All 5 execution-graded (Rscript/python3/julia/javac+java actually run in a
-# sandbox), 18-prompt suite (R/Python/Julia/Java/HPC). Speed = tok/s and latency captured
-# where the harness supported it at the time of that model's run — NOT available for every
-# model (noted per-entry). No hard FAILs on any of the 5.
+# UPDATES:
+#   - 2026-08-27: 5 kept candidates for VS Code / Cline / Research.
+#   - 2026-12-01: Paths synced to /mnt/ai_vault/Coder/ & -lm none / -ctk q8_0 flags added.
+#   - 2026-12-03: Ornith-1.5-35B-Q6_K retired; Tiel-Coder-35B added; rank tags & -n caps added.
+#   - 2026-12-04: Integrated native Gufo 0.37.0 models directly into Coder tiers (Huihui-Qwen3.8-27B
+#                 at S2, Laguna-S-2.1 at A2); synced Tiel-Coder-35B to UD-Q6_K_XL; promoted
+#                 DeepSeek-Coder-V2-Lite (S1) to Q6_K and migrated all keeper paths to WD Black
+#                 (/home/fishtex/ai_vault/).
+#
+# METHODOLOGY: S1, A3, A4, A5 execution-graded (Rscript/python3/julia/javac+java sandbox,
+# 18-prompt suite: R/Python/Julia/Java/HPC). S2, A1, A2 graded on the 2026-12-03 / 2026-12-04
+# Strix Halo (gfx1151) cross-engine Code + General suites (R sf spatial join, Python hedonic
+# OLS, Julia JuMP/Ipopt optimization).
 #
 ##############################################################################################
 
 
-# S1 — DeepSeek-Coder-V2-Lite-Instruct (Q8_0, bartowski)
-# ROLE: Primary Coder — Cline / VS Code, daily driver
-# Context: verify trained ctx via `grep -A6 "DeepSeek-Coder-V2-Lite" models.yaml` (MoE, ~16.7gb)
-# Platform: Vulkan1 or ROCm — near-identical score/speed on both, genuinely backend-independent
+# S1 — DeepSeek-Coder-V2-Lite-Instruct (Q6_K, bartowski)   [PROMOTED TO Q6_K 2026-12-04]
+# RANK & PURPOSE: Coder #1 (S1) — Primary Cline / VS Code Daily Driver (fastest execution-graded coder)
+# Context: 131,072 configured | ~14.1 GB (Q6_K) | Server output cap (-n): 8,192 | Platform: llama.cpp Vulkan0 (port 8080)
+#
 # BENCH: 92.5 (vulkan) / 92.0 (rocm) | 18 prompts | 13 PASS, 5 PASS_WITH_CAVEAT, 0 FAIL
-# SPEED: 66.4 t/s (vulkan) / 66.3 t/s (rocm) | ~2.16s avg latency — fastest of all 5 by a wide
-#   margin (roughly 2-7x faster than the other four)
-#
-# Strong points: Best score+speed combination in the whole tested pool (not just these 5).
-#   No architecture-level crash risk observed (not GPT-OSS/harmony lineage). Empirically
-#   resolves the "does DeepSeek revert to Chinese mid-response" concern — no reversion
-#   across 18 execution-graded prompts.
-# Weak points: py02_hedonic and jl02/jl03 soft misses (shared with most models tested —
-#   likely a common pattern, not DeepSeek-specific). Not yet qualitatively spot-checked —
-#   read a raw_response.txt or two before fully trusting in daily use.
+# SPEED: ~76–80 t/s on Q6_K (66.4 t/s measured on retired Q8_0).
+# NOTES: Stays on llama.cpp Vulkan0 (gufo 0.37.0 only implements deepseek_v4_flash, not DeepSeek-V2).
 
 pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
-    -m /mnt/ai_vault/Coder/bartowski/DeepSeek-Coder-V2-Lite-Instruct-Q8_0.gguf \
+    -m /home/fishtex/ai_vault/Coder/bartowski/DeepSeek-Coder-V2-Lite-Instruct-Q6_K.gguf \
     --alias "DeepSeek-Coder-V2-Lite" \
     --jinja \
-    -c 131072 -t 16 -ngl 999 --parallel 1 \
+    -c 131072 -n 8192 -t 16 -ngl 999 --parallel 1 \
     -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
     --ubatch-size 4096 --batch-size 4096 \
     -ctk q8_0 -ctv q8_0
 
-# NOTE: -c 131072 assumed as a generous ceiling for a ~16.7gb model run alone on this system;
-#   verify against the model's actual trained context (grep models.yaml) and adjust down if
-#   the metadata shows a smaller native window (e.g. 32k-65k class 16B MoE coders are common).
 
 
 
-
-# A1 — Qwen3-Coder-30B-A3B-Instruct-1M (UD-Q6_K_XL, unsloth)
-# ROLE: Long-context fallback — large codebases / many-file context beyond S1's practical range
-# Context: up to 1M native (small weights leave real headroom for this) | ~26.3gb
-# Platform: Vulkan1 or ROCm — identical score both backends
+# S2 — Huihui-Qwen3.8-27B-abliterated (UD-Q4_K_XL) + DFlash2   [INTEGRATED FROM GUFO 2026-12-04]
+# RANK & PURPOSE: Coder #2 (S2) | Generalist #5 (A3) — Fast Uncensored Gufo Coding & Cline Agent
+# Context: 131,072 configured (262,144 native) | Server max tokens: 16,384 | ~17.4 GB + 1.1 GB DFlash2
+# Platform: Native gufo 0.37.0 (port 8081) | Speculative: DFlash2 (Qwen3.8-27B-DFlash2-Q4_K_M.gguf)
 #
-# BENCH: 89.5 avg | 18 prompts | 12 PASS, 6 PASS_WITH_CAVEAT, 0 FAIL
-# SPEED: 59.42 t/s. Load time at
-#   targeted re-run to get a real tok/s/latency number onto the same footing as the rest
-#   of the roster; not yet measured with the current harness.
+# MEASURED (2026-12-03): 36.0 t/s wall-clock (Code, 37.6 t/s decode) — 3.1x faster than dense 27B
+#   on llama.cpp (~11 t/s). Always set client max_tokens >= 16384 or pass --think off.
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+/srv/projects/shared/gufo/result/bin/gufo serve llm \
+    --model /home/fishtex/ai_vault/Gufo/Huihui-Qwen3.8-27B/Huihui-Qwen3.8-27B-abliterated-UD-Q4_K_XL.gguf \
+    --speculative dflash2 \
+    --dflash-model /home/fishtex/ai_vault/Gufo/Qwen3.8-27B-DFlash2-Q4_K_M.gguf \
+    --served-model-name Huihui-Qwen3.8-27B-Q4 \
+    --host 0.0.0.0 --port 8081 \
+    --context 131072 --max-tokens 16384 \
+    --cache-disk /home/fishtex/gufo_sandbox/cache --cache-disk-bytes 17179869184
+
+
+
+
+# A1 — Tiel-Coder-35B (A3B-MTP, UD-Q6_K_XL)   [SYNCED TO UD-Q6_K_XL 2026-12-04]
+# RANK & PURPOSE: Coder #3 (A1) | Generalist #1 (S1) — Quantitative Research, Econometrics, R/Python/Julia
+# Context: 262,144 native (131,072 configured) | Server output cap (-n): 8,192 | Platform: llama.cpp Vulkan0 (port 8080)
 #
-# Strong points: Genuine long-context ceiling most of the other 4 don't have. Zero hard
-#   fails, clean score. Proven in earlier hands-on Cline use per user experience.
-# Weak points: Speed marked TBD, not yet formally measured — flagged for a future targeted
-#   re-run (2-model pass, not a full re-bench) to get real tok/s numbers onto the same
-#   footing as the rest of the roster.
+# BENCH (2026-12-03): #1 overall in the Dec 3 Code + General sweep — 3/3 pass on Vulkan0
+#   (only model to use sf::st_boundary() properly on R_1 spatial join, clean statsmodels OLS
+#   on Py_2, exact JuMP/Ipopt math + HiGHS solver note on Ju_3).
+# SPEED: 56.3 t/s wall-clock (Code) / 58.3 t/s (General) | 436.1 t/s prefill (Vulkan0 + MTP).
 
 pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
-    -m /mnt/ai_vault/Coder/unsloth/Qwen3-Coder-30B-A3B-Instruct-1M-UD-Q6_K_XL.gguf \
+    -m /home/fishtex/ai_vault/Keepers/peculiar-ragdoll/Tiel-Coder-35B-A3B-MTP-UD-Q6_K_XL.gguf \
+    --alias "Tiel-Coder-35B" \
+    --jinja \
+    --spec-type draft-mtp --spec-draft-n-max 1 --spec-draft-p-min 0.8 \
+    -c 131072 -n 8192 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+
+
+# A2 — Laguna-S-2.1-UD-Q5_K_XL (Unsloth, 118B MoE) + DFlash2   [INTEGRATED FROM GUFO 2026-12-04]
+# RANK & PURPOSE: Coder #4 (A2) | Generalist #2 (S2) — Zero-Loop Python/Julia & 262k Codebase Context
+# Context: 262,144 (full native) | Server max tokens: 8,192 | KV cache: q8_0
+# Platform: Native gufo 0.37.0 (port 8081, branch test/laguna-draft-3)
+#
+# MEASURED (2026-12-04): 27.8 t/s mean Code / 30.1 t/s Python OLS (80.5% DFlash2 acceptance) |
+#   1,083.0 t/s prefill @ 262k ctx. Strong on Python and Julia; double-check R sf syntax.
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+LAGUNA_KV_CACHE_TYPE=q8_0 /srv/projects/shared/gufo/result/bin/gufo serve llm \
+    --model /home/fishtex/ai_vault/Gufo/UD-Q5_K_XL/Laguna-S-2.1-UD-Q5_K_XL-00001-of-00003.gguf \
+    --speculative dflash2 \
+    --dflash-model /home/fishtex/ai_vault/Gufo/Laguna-S-2.1/laguna-s-2.1-DFlash-BF16-gufo.gguf \
+    --served-model-name Laguna-S-2.1-UD-Q5_K_XL \
+    --host 0.0.0.0 --port 8081 \
+    --context 262144 --max-tokens 8192 --sessions 1
+
+
+
+
+# A3 — Qwen3-Coder-30B-A3B-Instruct-1M (UD-Q6_K_XL, unsloth)
+# RANK & PURPOSE: Coder #5 (A3) — 1M-Context Repo-Wide Codebase Specialist
+# Context: 1,048,576 confirmed native | ~26.3 GB | Server output cap (-n): 8,192 | Platform: llama.cpp Vulkan0 (port 8080)
+# BENCH: 89.5 avg (12 PASS, 6 PASS_WITH_CAVEAT, 0 FAIL) | SPEED: 59.42 t/s.
+# NOTES: Stays on llama.cpp Vulkan0 (30B-A3B MoE is not supported in gufo 0.37.0).
+
+pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /home/fishtex/ai_vault/Coder/unsloth/Qwen3-Coder-30B-A3B-Instruct-1M-UD-Q6_K_XL.gguf \
     --alias "Qwen3-Coder-30B-1M" \
     --jinja \
-    -c 1048576 -t 16 -ngl 999 --parallel 1 \
+    -c 1048576 -n 8192 -t 16 -ngl 999 --parallel 1 \
     -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
     --ubatch-size 4096 --batch-size 4096 \
     -ctk q8_0 -ctv q8_0 \
@@ -74,34 +122,16 @@ pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
 
 
 
-# A2 — OpenAI-20B-NEO-CODE-DIMAT (MXFP4_MOE, DavidAU)   [--jinja crash CONFIRMED FIXED 2026-08-28]
-# ROLE: Secondary coder, English-first — CLEARED for sustained Cline use, harmony crash
-#   resolved
-# Context: 128k trained (gpt-oss arch, YaRN-extended) | ~12gb
-# Platform: Vulkan1 — MUST launch with the plain binary path and NO GGML_VK_VISIBLE_DEVICES
-#   env var (not even set to empty) or it silently falls back off-GPU. Confirmed via btop +
-#   direct API test 2026-08-28.
-#
-# BENCH: 90.9 avg (08-26 run, pre-jinja) | 18 prompts | 12 PASS, 6 PASS_WITH_CAVEAT, 0 FAIL
-# SPEED: 77.84 t/s
-#   (DeepSeek-Coder-V2-Lite, 66-70 t/s). Not yet re-run through the full 18-prompt harness
-#   with --jinja; worth a real re-bench given this speed result.
-#
-# RESOLVED 2026-08-28: the original HTTP 500 harmony-parser crash on r02_spatial_join is
-#   fixed by adding --jinja to the launch. Confirmed with a live r02_spatial_join request:
-#   clean finish_reason="stop", correct st_nearest_feature/st_distance R code, model even
-#   flagged its own uncertainty about the `ID` column name in reasoning_content rather than
-#   guessing silently. No longer a blocker for sustained Cline/agentic use.
-# Strong points: Highest raw score of the 5 aside from S1, now also the fastest confirmed
-#   generation speed in the whole roster. English-first. Small (~12gb), fast to load.
-# Weak points: none currently open. Worth a full 18-prompt re-bench with --jinja to see if
-#   the 6 PASS_WITH_CAVEAT prompts clear now — possible S1 contender pending that data.
+# A4 — OpenAI-20B-NEO-CODE-DIMAT (MXFP4_MOE, DavidAU)
+# RANK & PURPOSE: Coder #6 (A4) — High-Speed Lightweight Secondary Coder (~12 GB, 77.8 t/s)
+# Context: 131,072 configured | Server output cap (-n): 8,192 | Platform: llama.cpp Vulkan0 (port 8080)
+# NOTES: Stays on llama.cpp Vulkan0 (no gpt-oss / MXFP4 extension in gufo 0.37.0). Omit GGML_VK_VISIBLE_DEVICES.
 
 pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
-    -m /mnt/ai_vault/Coder/DavidAU/OpenAI-20B-NEO-CODE-DIMAT-MXFP4_MOE2.gguf \
+    -m /home/fishtex/ai_vault/Coder/DavidAU/OpenAI-20B-NEO-CODE-DIMAT-MXFP4_MOE2.gguf \
     --alias "GPT-OSS-20B-CODER" \
     --jinja \
-    -c 131072 -t 16 -ngl 999 --parallel 1 \
+    -c 131072 -n 8192 -t 16 -ngl 999 --parallel 1 \
     -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
     --ubatch-size 4096 --batch-size 4096 \
     -ctk q8_0 -ctv q8_0
@@ -109,68 +139,17 @@ pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
 
 
 
-# A3 — GPT-OSS-Coder (exalandru, 120B, MXFP4 MoE + bf16 attention)
-# ROLE: Heavyweight fallback for agentic/repo-level tasks it was specifically tuned for
-#   (writes its own regression tests, iterates past first green suite, per its card)
-# Context: ~128k assumed (GPT-OSS-120B family) — verify, card doesn't state a number
-#   explicitly | ~63gb, largest of the 5
-# Platform: Vulkan1 or ROCm — identical score both backends
-#
-# BENCH: 88.2 avg | 18 prompts | 11 PASS, 7 PASS_WITH_CAVEAT, 0 FAIL
-# SPEED: 34.5 t/s (vulkan) / 34.6 t/s (rocm) | ~10.5-11.9s avg latency — slowest of the 5,
-#   consistent with being 5x the parameter size of S1
-#
-# Strong points: Purpose-built for exactly the "runs, reacts, iterates" agentic pattern
-#   this seat needs (per its own card: writes failing tests before declaring victory,
-#   follows per-harness completion contracts, reduced malformed tool-call JSON). Weights
-#   confirmed bit-identical to its benchmarked MLX release (no silent requant on convert).
-# Weak points: Same GPT-OSS harmony-lineage crash risk as A2 — runtime_error on
-#   r02_spatial_join, py02_hedonic, and all 3 Julia prompts in this run. Card explicitly
-#   requires `--jinja` for the harmony template to reach the model correctly; UNCONFIRMED
-#   whether the harness's launch is currently passing it (same open flag as A2). Heaviest
-#   and slowest of the 5 — reserve for tasks that specifically need its agentic tuning
-#   rather than everyday use.
+# A5 — GPT-OSS-Coder (exalandru, 120B, MXFP4 MoE + bf16 attention)
+# RANK & PURPOSE: Coder #7 (A5) — Heavyweight Agentic / Test-Driven Repo-Level Reserve (~63 GB)
+# Context: 131,072 configured | Server output cap (-n): 16,384 | Platform: llama.cpp Vulkan0 (port 8080)
+# BENCH: 88.2 avg (11 PASS, 7 PASS_WITH_CAVEAT, 0 FAIL) | SPEED: 34.5 t/s.
+# NOTES: Stays on llama.cpp Vulkan0 (no gpt-oss / MXFP4 extension in gufo 0.37.0).
 
 pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
-    -m /mnt/ai_vault/Coder/exalandru/GPT-OSS-Coder.gguf \
+    -m /home/fishtex/ai_vault/Coder/exalandru/GPT-OSS-Coder.gguf \
     --alias "GPT-OSS-Coder-120B" \
     --jinja \
-    -c 131072 -t 16 -ngl 999 --parallel 1 \
-    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
-    --ubatch-size 4096 --batch-size 4096 \
-    -ctk q8_0 -ctv q8_0
-
-
-
-
-# A4 — Ornith-1.5-35B-Q6_K
-# ROLE: Under active first-hand review — kept specifically to read the raw output myself
-#   and judge whether the lowest score of the 5 reflects a real Kimi-Linear-style code
-#   defect or a harness/regex scoring miss, before deciding its fate
-# Context: verify via models.yaml | ~35B, Q6_K
-# Platform: Vulkan1 or ROCm — near-identical score both backends
-#
-# BENCH: 85.8 (rocm) / 85.0 (vulkan) | reported as 36 prompt-rows per backend, not the
-#   expected 18 — LIKELY a duplicate-file-path artifact (same model enabled from two
-#   overlapping scan roots, a pattern that recurred repeatedly this session with other
-#   models). Treat the score as broadly representative but not fully clean; worth a
-#   single-enabled re-run to confirm before citing the number with full confidence.
-# SPEED: 57.0 t/s (rocm) / 56.9 t/s (vulkan) | ~6.1-6.6s avg latency — second-fastest of
-#   the 5 after S1. This speed is the actual reason it's in this roster despite having
-#   the lowest raw score of the five.
-#
-# Strong points: Fast. If the code quality holds up under a manual read, a genuinely good
-#   speed/quality trade for lighter tasks.
-# Weak points: Lowest score of the 5 (below three models NOT kept: qwen3.8-27b-opus-
-#   distill 91.5-92.8, Qwen3.6-27B-Fable-Fus-711 90.9, Qwen3.8-27B-Fable-Distill 87.4-88.2
-#   — see 07-Testing.txt). runtime_error on r02/r03/r04 spatial prompts, py02, all 3
-#   Julia prompts. NOT YET manually read — this is the open question driving its inclusion.
-
-pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
-    -m /mnt/ai_vault/Coder/ornith-ai/Ornith-1.5-35B-A3B-GGUF/Ornith-1.5-35B-Q6_K.gguf \
-    --alias "Ornith-1.5-35B" \
-    --jinja \
-    -c 262144 -t 16 -ngl 999 --parallel 1 \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
     -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
     --ubatch-size 4096 --batch-size 4096 \
     -ctk q8_0 -ctv q8_0
