@@ -1,132 +1,613 @@
 ##############################################################################################
 ###                                       Testing                                          ###
-###          Reset 2026-08-29 — active testing candidates only                             ###
-###          Updated 2026-12-01 — T7 shard-1 note, T8 Smaug header fix, T10 Iceblink added ###
+###                             active testing candidates only                             ###
 ##############################################################################################
 #
 # Everything previously logged here has been resolved: kept models moved into their
 # respective seat files (02-05), confirmed-broken/not-chosen models moved to
-# 86 - Retired.md. This file now tracks only what's actively under trial.
+# 86 - Retired.md. This file tracks only portal-compatible (HTTP API) models under trial.
+#
+# UNIFIED HARNESS BENCHMARK STANDARD (2026-12-05):
+#   - Server output ceiling : -n 16384 (llama-server) / --max-tokens 16384 (gufo serve llm)
+#   - Request payload cap   : "max_tokens": 8192 (16384 for heavy multi-file code/synthesis)
+#   - Thinking effort       : "reasoning_effort": "medium" (default for all thinking models)
+#   - KV cache precision    : q8_0 across all LLM entries (-ctk q8_0 -ctv q8_0; add -ctkd/-ctvd
+#                             q8_0 when -md external draft model is attached)
+#   - Context window        : 131072 default
+#
+# MATRIX STRUCTURE (Updated 2026-12-05):
+#   - PART A (V1–V17) : Vulkan llama.cpp  (~/llama.cpp/build-vulkan/bin/llama-server :8080)
+#   - PART B (R1–R17) : ROCm llama.cpp    (~/llama.cpp/build-rocm/bin/llama-server   :8080)
+#   - PART C (G1–G4)  : Gufo v0.40.0/fork (/srv/projects/shared/gufo/result/bin/gufo :8081)
+#   * Models outside Gufo appear twice (Part A + Part B); Gufo models appear in all three.
 #
 ##############################################################################################
 
 
 
+##############################################################################################
+###  PART A — VULKAN LLAMA.CPP TRIALS (V1 – V17 — PORT 8080)                               ###
+###  Binary: ~/llama.cpp/build-vulkan/bin/llama-server                                     ###
+##############################################################################################
 
-# T1 — GLM 4.6V (UD_Q5_XL, 75 GB)   [ADDED unknown — UNTESTED] [source unknown]
 
-pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
-    -m ~/model_testing/download/GLM-4.6V-GGUF/GLM-4.6V-UD-Q5_K_XL-00001-of-00002.gguf \
-    --alias "GLM-4.6V" \
+# V1 — Tess 4.5 27B (Q6_K, 21 GiB)   [VULKAN :8080]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /home/fishtex/model_testing/download/migtissera/Tess-4.5-27B-Q6_K.gguf \
+    --alias "Tess-4.5-Q6" \
     --jinja \
-    -c 131072 -t 16 -ngl 999 --parallel 1 \
-    --flash-attn on --no-mmap --host 0.0.0.0 --port 8080 \
-    --ubatch-size 4096 --batch-size 4096
-
-
-
-# T2 — Hemmingway (Q6_K_L, 25 GB)   [ADDED 11/04/2026 — UNTESTED]
-
-pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
-    -m ~/model_testing/download/bartowski/HemmingwayAI_Hemmingway-1.5-Q6_K_L.gguf \
-    --alias "Hemmingway" \
-    --spec-type draft-mtp \
-    --jinja \
-    -c 131072 -t 16 -ngl 999 --parallel 1 \
-    --flash-attn on --host 0.0.0.0 --port 8080 \
-    --ubatch-size 4096 --batch-size 4096
-
-
-
-# T3 — Tess 4.5 27B (Q8_0, 28.6 GB w/ MTP @ 3.16 GB)   [ADDED 11/04/2026 — UNTESTED]
-
-pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
-    -m ~/model_testing/download/migtissera/Tess-4.5-27B-Q8_0.gguf \
-    -md ~/model_testing/download/migtissera/mtp-Tess-4.5-27B-Q8_0.gguf \
-    --alias "Tess-4.5" \
-    --jinja \
-    -c 131072 -t 16 -ngl 999 --parallel 1 \
-    --flash-attn on --no-mmap --host 0.0.0.0 --port 8080 \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
     --ubatch-size 4096 --batch-size 4096 \
-    --spec-type draft-mtp \
-    -ctk q4_0 -ctv q4_0 -ctkd q4_0 -ctvd q4_0
+    -ctk q8_0 -ctv q8_0
 
 
+# V2 — Smaug-Humanizer (Q6_K, 9.2 GiB)   [VULKAN :8080]
+# Note: Pass "stop": ["<end_of_turn>"] in test payload (model emits literal end tag).
 
-# T4 — Qwen3.8 27B Defiance Uncensored (Q6_K_P, 25.9 GB)   [ADDED 11/04/2026 — UNTESTED]
-
-pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
-    -m ~/model_testing/download/ttindall/Qwen3.8-27B-Defiance-Uncensored-Q6_K_P.gguf \
-    -md ~/model_testing/download/ttindall/Qwen3.8-27B-Uncensored-HauhauCS-Aggressive-FastMTP-32K.gguf \
-    --alias "Qwen3.8-Defiance" \
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /home/fishtex/model_testing/download/abacusai/Smaug-Humanizer-Q6_K.gguf \
+    --alias "Smaug-Q6" \
     --jinja \
-    -c 131072 -t 16 -ngl 999 --parallel 1 \
-    --flash-attn on --no-mmap --host 0.0.0.0 --port 8080 \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
     --ubatch-size 4096 --batch-size 4096 \
-    --spec-type draft-mtp --spec-draft-n-max 3 \
+    -ctk q8_0 -ctv q8_0
+
+
+# V3 — Qwen3.8-27B-Defiance-Uncensored (Q6_K_P, 25 GiB + DFlash2)   [VULKAN :8080]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /mnt/ai_vault/testing/gufo_challengers/ttindall/Qwen3.8-27B-Defiance-Uncensored-Q6_K_P.gguf \
+    -md /mnt/ai_vault/testing/gufo_challengers/drafters/Qwen3.8-27B-DFlash2-Q4_K_M.gguf \
+    --alias "Qwen3.8-Defiance-Q6" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    --spec-type draft-dflash2 \
     --reasoning on --reasoning-format deepseek --reasoning-budget 16384 \
-    -ctk q8_0 -ctv q8_0
+    -ctk q8_0 -ctv q8_0 -ctkd q8_0 -ctvd q8_0
 
 
+# V4 — dealignai Qwen3.8-27B-CRACK (Q6_K, 21 GiB)   [VULKAN :8080 — also in Part B & C]
 
-# T6 — Tiel-Coder-35B-A3B (UD-Q6_K_XL, 32.2 GB)   [ADDED 11/04/2026 — UNTESTED]
-
-pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
-    -m ~/model_testing/download/peculiar-ragdoll/Tiel-Coder-35B-A3B-MTP-UD-Q6_K_XL.gguf \
-    --alias "Tiel-Coder-35B" \
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /mnt/ai_vault/testing/gufo_challengers/dealignai/Qwen3.8-27B-CRACK-Q6_K.gguf \
+    --alias "Qwen3.8-CRACK-Q6" \
     --jinja \
-    -c 131072 -t 16 -ngl 999 --parallel 1 \
-    --flash-attn on --no-mmap --host 0.0.0.0 --port 8080 \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
     --ubatch-size 4096 --batch-size 4096 \
-    --spec-type draft-mtp --spec-draft-n-max 1 --spec-draft-p-min 0.8 \
     -ctk q8_0 -ctv q8_0
 
 
+# V5 — dealignai Qwen4-35B-A3B Uncensored (Q4_K_M Gufo-patched, 41 GiB + Q8_0 MTP)   [VULKAN :8080 — also in Part B & C]
 
-# T7 — Ornith-1.5-122B (UD-Q4_K_XL, 79.7 GB)   [ADDED 11/04/2026 — UNTESTED]
-
-pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
-    -m ~/model_testing/download/unsloth/UD-Q4_K_XL/Ornith-1.5-122B-UD-Q4_K_XL-00001-of-00003.gguf \
-    --alias "Ornith-1.5-122B" \
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /mnt/ai_vault/testing/gufo_challengers/dealignai/Qwen4-35B-A3B-Q4_K_M-gufo.gguf \
+    -md /mnt/ai_vault/testing/gufo_challengers/dealignai/mtp-Qwen4-35B-A3B-Q8_0.gguf \
+    --alias "dealignai-Qwen4-35B-A3B-Q4" \
     --jinja \
-    -c 131072 -t 16 -ngl 999 --parallel 1 \
-    --flash-attn on --no-mmap --host 0.0.0.0 --port 8080 \
-    --ubatch-size 4096 --batch-size 4096
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    --spec-type draft-mtp \
+    -ctk q8_0 -ctv q8_0 -ctkd q8_0 -ctvd q8_0
 
 
+# V6 — Unsloth Qwen4-35B-A3B Stock (UD-Q4_K_XL, 35 GiB, 2 shards)   [VULKAN :8080 — also in Part B & C]
 
-# T8 — Smaug-Humanizer (Q8_0, 12 GB)   [ADDED 11/05/2026 — UNTESTED]
-
-pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
-    -m ~/model_testing/download/abacusai/Smaug-Humanizer-Q8_0.gguf \
-    --alias "Smaug" \
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /mnt/ai_vault/testing/gufo_challengers/unsloth-qwen4/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf \
+    --alias "Qwen4-35B-A3B-UD-Q4_K_XL" \
     --jinja \
-    -c 131072 -t 16 -ngl 999 --parallel 1 \
-    --flash-attn on --host 0.0.0.0 --port 8080 \
-    --ubatch-size 4096 --batch-size 4096
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
 
 
+# V7 — dealignai Ornith-1.5-35B-A3B-CRACK (Q5_K_M, 24 GiB)   [VULKAN :8080]
 
-# T9 — cosmos-humanizer (Q8_0, 7.6 GB)   [ADDED 11/05/2026 — UNTESTED]
-
-~/llama.cpp/build-vulkan/bin/llama-diffusion-cli \
-  -m ~/model_testing/download/Mhmadhassnz/illada-humanizer-step3250-q8_0.gguf \
-  -ngl 99 -ub 1024 -c 2048 \
-  --diffusion-block-length 32 --diffusion-steps 512 --diffusion-algorithm 4 \
-  --temp 0.8 --seed 0 \
-  -p "Rewrite this text so it reads like a person wrote it: <your paragraph>"
-
-
-
-# T10 — GLM-4.5-Iceblink-106B-A12B (Q5_K_M, 78 GB)   [ADDED 08/24/2026 — UNTESTED]
-
-pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
-    -m ~/model_testing/download/zerofata_GLM-4.5-Iceblink-106B-A12B-Q5_K_M/zerofata_GLM-4.5-Iceblink-106B-A12B-Q5_K_M-00001-of-00003.gguf \
-    --alias "GLM-4.5-Iceblink-106B" \
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /mnt/ai_vault/testing/llama_challengers/dealignai/Ornith-1.5-35B-A3B-CRACK-Q5_K_M.gguf \
+    --alias "Ornith-1.5-35B-A3B-CRACK" \
     --jinja \
-    -c 131072 -t 16 -ngl 999 --parallel 1 \
-    --flash-attn on --no-mmap --host 0.0.0.0 --port 8080 \
-    --ubatch-size 4096 --batch-size 4096
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# V8 — dealignai Ornith-1.5-122B-UNCENSORED (Q4_K_M, 74 GiB)   [VULKAN :8080]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /mnt/ai_vault/testing/gufo_challengers/dealignai/Ornith-1.5-122B-Q4_K_M-UNCENSORED.gguf \
+    --alias "Ornith-1.5-122B-UNCENSORED" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# V9 — Hemmingway-1.5-Unlocked (i1-Q6_K, 21 GiB)   [VULKAN :8080]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /mnt/ai_vault/testing/gufo_challengers/mradermacher/Hemmingway-1.5-Unlocked.i1-Q6_K.gguf \
+    --alias "Hemmingway-1.5-Unlocked-Q6" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# V10 — gemma-4-26B-roleplay-v2-merged (i1-Q5_K_M, 18 GiB)   [VULKAN :8080]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /mnt/ai_vault/testing/llama_challengers/gemma-4-26B-roleplay-v2-merged.i1-Q5_K_M.gguf \
+    --alias "gemma-4-26B-roleplay-v2" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# V11 — Laguna-S-2.1-CRACK Uncensored (Q4_K_M, 68 GiB)   [VULKAN :8080]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /mnt/ai_vault/testing/gufo_challengers/Laguna-S-2.1-CRACK/Laguna-S-2.1-CRACK-Q4_K_M.gguf \
+    --alias "Laguna-S-2.1-CRACK-Q4" \
+    --jinja --chat-template-kwargs '{"preserve_thinking":true}' \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# V12 — Laguna-S-2.1-Uncensored-Heretic (i1-Q4_K_M, 67 GiB)   [VULKAN :8080]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /mnt/ai_vault/testing/gufo_challengers/Laguna-S-2.1-Heretic/Laguna-S-2.1-Uncensored-Heretic.i1-Q4_K_M.gguf \
+    --alias "Laguna-S-2.1-Heretic-Q4" \
+    --jinja --chat-template-kwargs '{"preserve_thinking":true}' \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# V13 — Unsloth Laguna-S-2.1 Stock (UD-Q5_K_XL, 83 GiB, 3 shards)   [VULKAN :8080 — also in Part B & C]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /home/fishtex/ai_vault/Gufo/UD-Q5_K_XL/Laguna-S-2.1-UD-Q5_K_XL-00001-of-00003.gguf \
+    --alias "Laguna-S-2.1-Q5XL" \
+    --jinja --chat-template-kwargs '{"preserve_thinking":true}' \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# V14 — DeepSeek-Coder-V2-Lite-Instruct (Q6_K, 14 GiB)   [VULKAN :8080 — 03 Coder S1 step-down]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /home/fishtex/ai_vault/Coder/bartowski/DeepSeek-Coder-V2-Lite-Instruct-Q6_K.gguf \
+    --alias "DeepSeek-Coder-V2-Lite-Q6" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# V15 — Kimi-Dev-72B (Q6_K, 61 GiB, 2 shards)   [VULKAN :8080 — 04 Writer S1 step-down]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /home/fishtex/ai_vault/Writer/unsloth/Q6_K/Kimi-Dev-72B-Q6_K-00001-of-00002.gguf \
+    --alias "Kimi-Dev-72B-Q6" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# V16 — Mistral-Nemo-Instruct-2407 (Q6_K, 9.4 GiB)   [VULKAN :8080 — 04 Writer A3 step-down]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /home/fishtex/ai_vault/Writer/bartowski/Mistral-Nemo-Instruct-2407-Q6_K.gguf \
+    --alias "Mistral-Nemo-2407-Q6" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# V17 — gemma-4-26B-A4B-it-uncensored (i1-Q6_K, 22 GiB)   [VULKAN :8080 — 05 Tabletop S1 step-down]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /home/fishtex/ai_vault/Tabletop/mradermacher/gemma-4-26B-A4B-it-uncensored.i1-Q6_K.gguf \
+    --alias "gemma-4-26B-A4B-Q6" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# V18 — Unsloth Qwen3.8-Flash-Next (UD-Q4_K_XL, 111 GB + Shared Q8_0 MTP)   [VULKAN :8080 — also in Part B & C]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /mnt/ai_vault/testing/gufo_challengers/unsloth-flash-next/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf \
+    -md /mnt/ai_vault/testing/gufo_challengers/unsloth-flash-next/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf \
+    --alias "Qwen3.8-Flash-Next-UD-Q4_K_XL" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    --spec-type draft-mtp \
+    -ctk q8_0 -ctv q8_0 -ctkd q8_0 -ctvd q8_0
+
+
+
+
+
+##############################################################################################
+###  PART B — ROCM LLAMA.CPP TRIALS (R1 – R17 — PORT 8080)                                 ###
+###  Binary: ~/llama.cpp/build-rocm/bin/llama-server                                       ###
+##############################################################################################
+
+
+# R1 — Tess 4.5 27B (Q6_K, 21 GiB)   [ROCM :8080]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-rocm/bin/llama-server \
+    -m /home/fishtex/model_testing/download/migtissera/Tess-4.5-27B-Q6_K.gguf \
+    --alias "Tess-4.5-Q6" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# R2 — Smaug-Humanizer (Q6_K, 9.2 GiB)   [ROCM :8080]
+# Note: Pass "stop": ["<end_of_turn>"] in test payload (model emits literal end tag).
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-rocm/bin/llama-server \
+    -m /home/fishtex/model_testing/download/abacusai/Smaug-Humanizer-Q6_K.gguf \
+    --alias "Smaug-Q6" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# R3 — Qwen3.8-27B-Defiance-Uncensored (Q6_K_P, 25 GiB + DFlash2)   [ROCM :8080]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-rocm/bin/llama-server \
+    -m /mnt/ai_vault/testing/gufo_challengers/ttindall/Qwen3.8-27B-Defiance-Uncensored-Q6_K_P.gguf \
+    -md /mnt/ai_vault/testing/gufo_challengers/drafters/Qwen3.8-27B-DFlash2-Q4_K_M.gguf \
+    --alias "Qwen3.8-Defiance-Q6" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    --spec-type draft-dflash2 \
+    --reasoning on --reasoning-format deepseek --reasoning-budget 16384 \
+    -ctk q8_0 -ctv q8_0 -ctkd q8_0 -ctvd q8_0
+
+
+# R4 — dealignai Qwen3.8-27B-CRACK (Q6_K, 21 GiB)   [ROCM :8080 — also in Part A & C]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-rocm/bin/llama-server \
+    -m /mnt/ai_vault/testing/gufo_challengers/dealignai/Qwen3.8-27B-CRACK-Q6_K.gguf \
+    --alias "Qwen3.8-CRACK-Q6" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# R5 — dealignai Qwen4-35B-A3B Uncensored (Q4_K_M Gufo-patched, 41 GiB + Q8_0 MTP)   [ROCM :8080 — also in Part A & C]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-rocm/bin/llama-server \
+    -m /mnt/ai_vault/testing/gufo_challengers/dealignai/Qwen4-35B-A3B-Q4_K_M-gufo.gguf \
+    -md /mnt/ai_vault/testing/gufo_challengers/dealignai/mtp-Qwen4-35B-A3B-Q8_0.gguf \
+    --alias "dealignai-Qwen4-35B-A3B-Q4" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    --spec-type draft-mtp \
+    -ctk q8_0 -ctv q8_0 -ctkd q8_0 -ctvd q8_0
+
+
+# R6 — Unsloth Qwen4-35B-A3B Stock (UD-Q4_K_XL, 35 GiB, 2 shards)   [ROCM :8080 — also in Part A & C]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-rocm/bin/llama-server \
+    -m /mnt/ai_vault/testing/gufo_challengers/unsloth-qwen4/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf \
+    --alias "Qwen4-35B-A3B-UD-Q4_K_XL" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# R7 — dealignai Ornith-1.5-35B-A3B-CRACK (Q5_K_M, 24 GiB)   [ROCM :8080]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-rocm/bin/llama-server \
+    -m /mnt/ai_vault/testing/llama_challengers/dealignai/Ornith-1.5-35B-A3B-CRACK-Q5_K_M.gguf \
+    --alias "Ornith-1.5-35B-A3B-CRACK" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# R8 — dealignai Ornith-1.5-122B-UNCENSORED (Q4_K_M, 74 GiB)   [ROCM :8080]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-rocm/bin/llama-server \
+    -m /mnt/ai_vault/testing/gufo_challengers/dealignai/Ornith-1.5-122B-Q4_K_M-UNCENSORED.gguf \
+    --alias "Ornith-1.5-122B-UNCENSORED" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# R9 — Hemmingway-1.5-Unlocked (i1-Q6_K, 21 GiB)   [ROCM :8080]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-rocm/bin/llama-server \
+    -m /mnt/ai_vault/testing/gufo_challengers/mradermacher/Hemmingway-1.5-Unlocked.i1-Q6_K.gguf \
+    --alias "Hemmingway-1.5-Unlocked-Q6" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# R10 — gemma-4-26B-roleplay-v2-merged (i1-Q5_K_M, 18 GiB)   [ROCM :8080]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-rocm/bin/llama-server \
+    -m /mnt/ai_vault/testing/llama_challengers/gemma-4-26B-roleplay-v2-merged.i1-Q5_K_M.gguf \
+    --alias "gemma-4-26B-roleplay-v2" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# R11 — Laguna-S-2.1-CRACK Uncensored (Q4_K_M, 68 GiB)   [ROCM :8080]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-rocm/bin/llama-server \
+    -m /mnt/ai_vault/testing/gufo_challengers/Laguna-S-2.1-CRACK/Laguna-S-2.1-CRACK-Q4_K_M.gguf \
+    --alias "Laguna-S-2.1-CRACK-Q4" \
+    --jinja --chat-template-kwargs '{"preserve_thinking":true}' \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# R12 — Laguna-S-2.1-Uncensored-Heretic (i1-Q4_K_M, 67 GiB)   [ROCM :8080]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-rocm/bin/llama-server \
+    -m /mnt/ai_vault/testing/gufo_challengers/Laguna-S-2.1-Heretic/Laguna-S-2.1-Uncensored-Heretic.i1-Q4_K_M.gguf \
+    --alias "Laguna-S-2.1-Heretic-Q4" \
+    --jinja --chat-template-kwargs '{"preserve_thinking":true}' \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# R13 — Unsloth Laguna-S-2.1 Stock (UD-Q5_K_XL, 83 GiB, 3 shards)   [ROCM :8080 — also in Part A & C]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-rocm/bin/llama-server \
+    -m /home/fishtex/ai_vault/Gufo/UD-Q5_K_XL/Laguna-S-2.1-UD-Q5_K_XL-00001-of-00003.gguf \
+    --alias "Laguna-S-2.1-Q5XL" \
+    --jinja --chat-template-kwargs '{"preserve_thinking":true}' \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# R14 — DeepSeek-Coder-V2-Lite-Instruct (Q6_K, 14 GiB)   [ROCM :8080 — 03 Coder S1 step-down]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-rocm/bin/llama-server \
+    -m /home/fishtex/ai_vault/Coder/bartowski/DeepSeek-Coder-V2-Lite-Instruct-Q6_K.gguf \
+    --alias "DeepSeek-Coder-V2-Lite-Q6" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# R15 — Kimi-Dev-72B (Q6_K, 61 GiB, 2 shards)   [ROCM :8080 — 04 Writer S1 step-down]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-rocm/bin/llama-server \
+    -m /home/fishtex/ai_vault/Writer/unsloth/Q6_K/Kimi-Dev-72B-Q6_K-00001-of-00002.gguf \
+    --alias "Kimi-Dev-72B-Q6" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# R16 — Mistral-Nemo-Instruct-2407 (Q6_K, 9.4 GiB)   [ROCM :8080 — 04 Writer A3 step-down]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-rocm/bin/llama-server \
+    -m /home/fishtex/ai_vault/Writer/bartowski/Mistral-Nemo-Instruct-2407-Q6_K.gguf \
+    --alias "Mistral-Nemo-2407-Q6" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# R17 — gemma-4-26B-A4B-it-uncensored (i1-Q6_K, 22 GiB)   [ROCM :8080 — 05 Tabletop S1 step-down]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-rocm/bin/llama-server \
+    -m /home/fishtex/ai_vault/Tabletop/mradermacher/gemma-4-26B-A4B-it-uncensored.i1-Q6_K.gguf \
+    --alias "gemma-4-26B-A4B-Q6" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+# R18 — Unsloth Qwen3.8-Flash-Next (UD-Q4_K_XL, 111 GB + Shared Q8_0 MTP)   [ROCM :8080 — also in Part A & C]
+
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; ~/llama.cpp/build-rocm/bin/llama-server \
+    -m /mnt/ai_vault/testing/gufo_challengers/unsloth-flash-next/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf \
+    -md /mnt/ai_vault/testing/gufo_challengers/unsloth-flash-next/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf \
+    --alias "Qwen3.8-Flash-Next-UD-Q4_K_XL" \
+    --jinja \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    --spec-type draft-mtp \
+    -ctk q8_0 -ctv q8_0 -ctkd q8_0 -ctvd q8_0
+
+
+
+
+
+###############################################################################################
+###  PART C — GUFO v0.40.0 / FEWTARIUS FORK TRIALS (G1 – G4 — PORT 8081)                  	###
+###  Engine: /srv/projects/shared/gufo/result/bin/gufo (GPU-only; leave GUFO_NPU_DIR unset) ###
+###############################################################################################
+
+
+# G1 — Unsloth Laguna-S-2.1 (UD-Q5_K_XL, 83 GiB, 3 shards + DFlash2)   [FEWTARIUS FORK :8081]
+# Note: Re-test after pulling fewtarius Laguna commits on top of v0.40.0; keep -d 3 on DFlash2.
+
+podman stop gufo-active 2>/dev/null || true; \
+pkill llama-server 2>/dev/null || true; \
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+LAGUNA_KV_CACHE_TYPE=q8_0 \
+/srv/projects/shared/gufo/result/bin/gufo serve llm \
+    --model /home/fishtex/ai_vault/Gufo/UD-Q5_K_XL/Laguna-S-2.1-UD-Q5_K_XL-00001-of-00003.gguf \
+    --speculative dflash2 -d 3 \
+    --dflash-model /home/fishtex/ai_vault/Gufo/Laguna-S-2.1/laguna-s-2.1-DFlash-BF16-gufo.gguf \
+    --served-model-name Laguna-S-2.1-Q5XL \
+    --host 0.0.0.0 --port 8081 \
+    --context 131072 --max-tokens 16384 --sessions 1 \
+    --cache-ram-bytes 4294967296 \
+    --cache-disk /home/fishtex/gufo_sandbox/cache --cache-disk-bytes 17179869184
+
+
+# G2 — dealignai Qwen3.8-27B-CRACK Uncensored (Q6_K, 21 GiB + DFlash2)   [GUFO :8081]
+# Verified: passes Gufo pinned template & Q6_K weight placement (21495 MiB).
+
+pkill llama-server 2>/dev/null || true; \
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+/srv/projects/shared/gufo/result/bin/gufo serve llm \
+    --model /mnt/ai_vault/testing/gufo_challengers/dealignai/Qwen3.8-27B-CRACK-Q6_K.gguf \
+    --speculative dflash2 \
+    --dflash-model /mnt/ai_vault/testing/gufo_challengers/drafters/Qwen3.8-27B-DFlash2-Q4_K_M.gguf \
+    --served-model-name Qwen3.8-CRACK-Q6 \
+    --host 0.0.0.0 --port 8081 \
+    --context 131072 --max-tokens 16384 --sessions 1 \
+    --cache-disk /home/fishtex/gufo_sandbox/cache --cache-disk-bytes 17179869184
+
+
+# G3 — dealignai Qwen4-35B-A3B Uncensored (Q4_K_M Gufo-patched, 41 GiB + MTP)   [GUFO :8081]
+# Verified: 68.39 tok/s decode, 44.0% MTP acceptance (per_layer_token_embd=q8_0, hc/indexer/ssm_beta_alpha=bf16).
+
+pkill llama-server 2>/dev/null || true; \
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+/srv/projects/shared/gufo/result/bin/gufo serve llm \
+    --model /mnt/ai_vault/testing/gufo_challengers/dealignai/Qwen4-35B-A3B-Q4_K_M-gufo.gguf \
+    --speculative mtp \
+    --mtp-model /mnt/ai_vault/testing/gufo_challengers/dealignai/mtp-Qwen4-35B-A3B-Q8_0.gguf \
+    --served-model-name dealignai-Qwen4-35B-A3B-Q4 \
+    --host 0.0.0.0 --port 8081 \
+    --context 131072 --max-tokens 16384 --sessions 1 \
+    --cache-disk /home/fishtex/gufo_sandbox/cache --cache-disk-bytes 17179869184
+
+
+# G4 — Unsloth Qwen4-35B-A3B Stock (UD-Q4_K_XL, 35 GiB, 2 shards + MTP)   [GUFO v0.40.0 :8081]
+# Verified: embedded blk.40 MTP head; 71.8-81.0 t/s decode.
+
+pkill llama-server 2>/dev/null || true; \
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+/srv/projects/shared/gufo/result/bin/gufo serve llm \
+    --model /mnt/ai_vault/testing/gufo_challengers/unsloth-qwen4/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf \
+    --speculative mtp \
+    --served-model-name Qwen4-35B-A3B-UD-Q4_K_XL \
+    --host 0.0.0.0 --port 8081 \
+    --context 131072 --max-tokens 16384 --sessions 1 \
+    --cache-disk /home/fishtex/gufo_sandbox/cache --cache-disk-bytes 17179869184
+
+
+# G5 — Unsloth Qwen3.8-Flash-Next (UD-Q4_K_XL, 111 GB + Shared Q8_0 MTP)   [GUFO v0.40.0 :8081]
+# Note: ~103.7 GiB weights + ~3.5 GiB KV/MTP at 131K ctx (~107.2 GiB total GTT on 124 GiB Strix Halo).
+
+pkill llama-server 2>/dev/null || true; \
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+/srv/projects/shared/gufo/result/bin/gufo serve llm \
+    --model /mnt/ai_vault/testing/gufo_challengers/unsloth-flash-next/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf \
+    --speculative mtp \
+    --mtp-model /mnt/ai_vault/testing/gufo_challengers/unsloth-flash-next/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf \
+    --served-model-name Qwen3.8-Flash-Next-UD-Q4_K_XL \
+    --host 0.0.0.0 --port 8081 \
+    --context 131072 --max-tokens 16384 --sessions 1 \
+    --cache-disk /home/fishtex/gufo_sandbox/cache --cache-disk-bytes 17179869184
 
 
 
@@ -136,60 +617,24 @@ pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
 LAGUNA-S-2.1 (118B-A8B MoE) — STRIX HALO (124 GiB UNIFIED RAM) NOTES
 ================================================================================
 
-1. GUFO-LAGUNA + DFLASH2 (PRIMARY SPECULATIVE BUILD — PORT 8081)
+1. GUFO v0.40.0 + DFLASH2 (PRIMARY SPECULATIVE BUILD — PORT 8081)
    Repo / Quant : unsloth/Laguna-S-2.1-GGUF (UD-Q5_K_XL, 88.1 GB / 82 GiB, 3 shards)
    Drafter      : laguna-s-2.1-DFlash-BF16-gufo.gguf (2.23 GB; patched with
                   dflash.block_size=16, dflash.attention.causal=false, dflash.mask_token_id=12)
-   Engine       : fewtarius/gufo-laguna (fork-enhancements, Nix build, GPU-only;
+   Engine       : fewtarius/gufo (unstable @ fcae11f4, v0.40.0 merge, Nix build, GPU-only;
                   leave GUFO_NPU_DIR unset to avoid Strix Halo XDNA2+GPU hangs)
-   Telemetry    : 103.3 GiB GTT used (~12–18 GiB free) @ 131,072 ctx (q8_0 KV)
-                  TTFT: 418–553 ms @ ~8.6K ctx (RAM snapshot cache hit)
-                  Prose decode: 20.3–25.6 t/s (23.1 t/s avg @ 30.6%–52.1% acceptance)
-                  Code / JSON decode: ~40–45+ t/s (@ 75%–81% acceptance)
+   Status Note  : Prior telemetry below measured on v0.37.0 (branch test/laguna-draft-3).
+                  fewtarius is actively updating Laguna on top of v0.40.0 (agent-assisted
+                  tuning in progress); re-verify speed/acceptance after pulling next commits.
+   Telemetry    : 103.3 GiB GTT used (~12-18 GiB free) @ 131,072 ctx (q8_0 KV)
+                  TTFT: 418-553 ms @ ~8.6K ctx (RAM snapshot cache hit)
+                  Prose decode: 20.3-25.6 t/s (23.1 t/s avg @ 30.6%-52.1% acceptance)
+                  Code / JSON decode: ~40-45+ t/s (@ 75%-81% acceptance)
 
-   Command:
-   podman stop gufo-active 2>/dev/null || true
-   pkill llama-server 2>/dev/null || true
-
-   SHARD1=$(ls ~/gufo_sandbox/models/Laguna-S-2.1-Unsloth/UD-Q5_K_XL/*-00001-of-*.gguf | head -n1)
-
-   LAGUNA_KV_CACHE_TYPE=q8_0 \
-   /srv/projects/shared/gufo-laguna/result/bin/gufo serve llm \
-     --model "$SHARD1" \
-     --speculative dflash2 -d 3 \
-     --dflash-model ~/gufo_sandbox/models/Laguna-S-2.1/laguna-s-2.1-DFlash-BF16-gufo.gguf \
-     --served-model-name Laguna-S-2.1-Q5XL \
-     --host 0.0.0.0 --port 8081 \
-     --context 131072 --sessions 1 \
-     --cache-ram-bytes 4294967296 \
-     --cache-disk ~/gufo_sandbox/cache --cache-disk-bytes 17179869184
-
-
-
-2. LLAMA.CPP VULKAN (UNCENSORED Q6 BASELINE — PORT 8080)
-   Repo / Quant : dealignai/Laguna-S-2.1-CRACK-GGUF (Q6_K, 97.3 GB / 91 GiB, single file)
-   Engine       : llama.cpp (build-vulkan)
-   Telemetry    : ~100 GiB GTT used @ 65,536 ctx (q8_0 KV)
-                  Prose decode: 23.94–24.27 t/s (clean stop, truncated=0)
-
-   Command:
-   pkill llama-server 2>/dev/null || true
-
-~/llama.cpp/build-vulkan/bin/llama-server \
-	-m ~/gufo_sandbox/models/Laguna-S-2.1/Laguna-S-2.1-CRACK-Q6_K.gguf \
-	--alias "Laguna-S-2.1-CRACK-Q6" \
-	--jinja --chat-template-kwargs '{"preserve_thinking":true}' \
-	-c 65536 -t 16 -ngl 999 --parallel 1 \
-	-fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
-	--ubatch-size 4096 --batch-size 4096 \
-	-ctk q8_0 -ctv q8_0
-
-
-
-3. OPERATIONAL NOTES & GOTCHAS
+2. OPERATIONAL NOTES & GOTCHAS
    - DFlash2 draft limit (-d 3): Always pass `-d 3` with Laguna DFlash2; the default
      `draft_limit=7` wastes verification bandwidth on prose and drops decode to ~14.5 t/s.
-   - Gufo token_embd constraint: gufo-laguna's HIP embedding kernel requires `token_embd.weight`
+   - Gufo token_embd constraint: gufo's HIP embedding kernel requires `token_embd.weight`
      in `Q8_0` (`Laguna: token_embd must be Q8_0`). Unsloth UD quants satisfy this natively;
      uniform quants (like dealignai Q6_K) require `llama-quantize --tensor-type token_embd=q8_0 ... COPY`.
    - Open WebUI prefix cache hygiene: Disable Title, Follow-up, Tags, and Autocomplete
