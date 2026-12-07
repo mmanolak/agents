@@ -51,7 +51,7 @@ pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
     --alias "Tiel-Coder-35B" \
     --jinja \
     --spec-type draft-mtp --spec-draft-n-max 1 --spec-draft-p-min 0.8 \
-    -c 131072 -n 8192 -t 16 -ngl 999 --parallel 1 \
+    -c 262144 -n 8192 -t 16 -ngl 999 --parallel 1 \
     -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
     --ubatch-size 4096 --batch-size 4096 \
     -ctk q8_0 -ctv q8_0
