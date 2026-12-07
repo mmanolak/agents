@@ -86,6 +86,7 @@ format:
 - **Weak Spots:** Dense architecture hits bandwidth wall. Load failures on ROCm.
 - **File Status:** `DELETED`
 
+
 ### L-Base-Experimental-Thinker `[Retired May 2026]`
 - **Function:** Large Dense Reasoning Model.
 - **Quality Level:** N/A (load failure — never benchmarked).
@@ -93,6 +94,7 @@ format:
 - **Verdict:** Retired due to repeated load failures. The server process timed out.
 - **Weak Spots:** Prone to crashing. Fails to load on current system configuration.
 - **File Status:** `DELETED`
+
 
 ### Kimi-Linear-35B `[Retired May 2026]`
 - **Function:** Mid-Weight Reasoning Model.
@@ -102,6 +104,7 @@ format:
 - **Weak Spots:** Prone to crashing. Fails to load on current system configuration.
 - **File Status:** `DELETED`
 
+
 ### ThinkLite-VL-72B `[Retired May 2026]`
 - **Function:** Large Dense Reasoning Model.
 - **Quality Level:** N/A (load failure — never benchmarked).
@@ -109,6 +112,7 @@ format:
 - **Verdict:** Retired due to repeated load failures. Server process timed out. Files (`.part1of2` and `.part2of2`) found in `/mnt/ai_vault/mradermacher/` during May 2026 vault cleanup and deleted.
 - **Weak Spots:** Prone to crashing. Fails to load on current system configuration.
 - **File Status:** `DELETED`
+
 
 ### Phind-CodeLlama-34B-Python & v1 `[Retired May 2026]`
 - **Function:** Specialized Coding Models.
@@ -118,6 +122,7 @@ format:
 - **Weak Spots:** Prone to crashing. Fails to load on current system configuration.
 - **File Status:** `DELETED`
 
+
 ### DBRX-Instruct (`Q5_K_M`) `[Retired May 2026]`
 - **Function:** Large Mixture-of-Experts Model.
 - **Quality Level:** N/A (load failure on ROCm — never benchmarked after retest).
@@ -126,6 +131,7 @@ format:
 - **Weak Spots:** Prone to crashing. Fails to load on current system configuration.
 - **File Status:** `DELETED`
 
+
 ### Phi-3-Med-Ablit `[Retired May 2026]`
 - **Function:** Mid-Weight Generalist Model.
 - **Quality Level:** N/A (load failure — never benchmarked).
@@ -133,6 +139,7 @@ format:
 - **Verdict:** Retired due to consistent load failures. Server process timed out.
 - **Weak Spots:** Prone to crashing. Fails to load on current system configuration.
 - **File Status:** `DELETED`
+
 
 
 ## 3. Failed Reliability Test (RAG Unreliable)
@@ -147,6 +154,7 @@ format:
 - **Weak Spots:** Fails RAG reliability tests. Strategically redundant.
 - **File Status:** `DELETED`
 
+
 ### K2-Think-V2 `[Retired May 2026]`
 - **Function:** Dense Reasoning Model.
 - **Quality Level:** 80/100 (on Q1–Q4), 0/100 (on Q5).
@@ -154,6 +162,7 @@ format:
 - **Verdict:** Unusable. Crippled by memory bandwidth bottleneck (~3.7 t/s) and failed the Q5 document extraction test. Double failure.
 - **Weak Spots:** Catastrophic performance and fails RAG reliability tests.
 - **File Status:** `DELETED`
+
 
 ### ThinkLite-72B `[Retired May 2026]`
 - **Function:** Dense Reasoning Model.
@@ -163,6 +172,7 @@ format:
 - **Weak Spots:** Catastrophic performance and fails RAG reliability tests.
 - **File Status:** `DELETED`
 
+
 ### Yi-1.5-34B-Chat `[Retired May 2026]`
 - **Function:** Mid-Weight Dense Generalist Model.
 - **Quality Level:** 85/100 (on Q1–Q4), 0/100 (on Q5).
@@ -170,6 +180,7 @@ format:
 - **Verdict:** Retired for being slow and unreliable. Dense model with poor hardware performance. Failed Q5 RAG by hallucinating a Python script.
 - **Weak Spots:** Poor performance for its size. Fails basic RAG reliability tests.
 - **File Status:** `DELETED`
+
 
 ### Gemma-2-27B-IT `[Retired May 2026]`
 - **Function:** Mid-Weight Model.
@@ -179,6 +190,7 @@ format:
 - **Weak Spots:** Anomalously slow. Fails basic RAG reliability tests.
 - **File Status:** `DELETED`
 
+
 ### DeepSeek-67B-Chat-`Q6_K` `[Retired May 2026]`
 - **Function:** Large Mixture-of-Experts Model.
 - **Quality Level:** 90/100 (on Q1–Q4), 0/100 (on Q5).
@@ -186,6 +198,7 @@ format:
 - **Verdict:** Retired for catastrophic performance and unreliability. MoE that performed as poorly as a dense model. Failed Q5 RAG.
 - **Weak Spots:** Catastrophic performance for an MoE. Fails RAG reliability tests.
 - **File Status:** `DELETED`
+
 
 ### Qwen3-Opus-Distilled `[Retired April 2026]`
 - **Function:** Distilled Reasoning Model.
@@ -195,6 +208,7 @@ format:
 - **Weak Spots:** Fails basic RAG reliability tests.
 - **File Status:** `DELETED`
 
+
 ### GPT-OSS-120B Standard (`Q8_K_XL`) `[Retired May 2026]`
 - **Function:** High-Speed General Purpose Engine.
 - **Quality Level:** 90/100 (on Q1–Q4), 0/100 (on Q5 — missing document situation).
@@ -202,6 +216,7 @@ format:
 - **Verdict:** Retired due to redundancy. The Heretic `Q8_0` variant is faster (~53 t/s Vulkan vs. ~43 t/s) and scored higher on quality. *(Note: The Q5 failure was a missing-document placeholder situation, not true hallucination. The Heretic variant—now `S1`—correctly identifies this.)*
 - **Weak Spots:** Inferior to the Heretic fine-tune in both speed and quality.
 - **File Status:** `DELETED`
+
 
 
 ## 4. Architecture Casualties (Severe Performance Bottlenecks)
@@ -224,6 +239,7 @@ format:
 - **Weak Spots:** Catastrophic performance. Dense architecture incompatible.
 - **File Status:** `DELETED`
 
+
 ### DavidAU-Qwen3.6-27B-Heretic (`Q8_0` and `Q6_K`) `[Retired May 2026]`
 - **Function:** Dense 27B NEO-CODE Fine-Tune.
 - **Quality Level:** Code quality adequate but never fully evaluated due to speed.
@@ -231,6 +247,7 @@ format:
 - **Verdict:** Confirmed dense wall. Despite being a well-regarded fine-tune, the dense 27B architecture produces unacceptably slow generation on this hardware. Community reputation earned on discrete GPU setups with dedicated GDDR6X VRAM.
 - **Weak Spots:** Dense architecture hits bandwidth wall. 7–9 t/s unusable.
 - **File Status:** `DELETED`
+
 
 ### Qwen2.5-Coder-32B (`Q6_K_L` and `Q8_0`) `[Retired May 2026]`
 - **Function:** Specialized Dense Coding Model.
@@ -240,6 +257,7 @@ format:
 - **Weak Spots:** Catastrophic performance. Dense architecture incompatible.
 - **File Status:** `DELETED`
 
+
 ### Mistral Large Instruct 2411 (`Q5_K_M` and `Q6_K`) `[Retired May 2026]`
 - **Function:** Dense, High-Quality Reasoning Model.
 - **Quality Level:** 97/100 (exceptional quality on Q1–Q4).
@@ -247,6 +265,7 @@ format:
 - **Verdict:** Brilliant but completely unusable on this hardware. Dense 123B model. Even excellent fine-tunes cannot overcome the memory bandwidth constraint.
 - **Weak Spots:** Catastrophic performance. Dense architecture incompatible.
 - **File Status:** `DELETED`
+
 
 ### Llama-3.1-405B-Instruct-`IQ1_S` `[Retired May 2026]`
 - **Function:** Ultra-Large Parameter Model.
@@ -256,6 +275,7 @@ format:
 - **Weak Spots:** Catastrophic performance. Too slow to be usable.
 - **File Status:** `DELETED`
 
+
 ### StarCoder2-15B-Instruct `[Retired May 2026]`
 - **Function:** Specialized Coding Model.
 - **Quality Level:** 85/100.
@@ -263,6 +283,7 @@ format:
 - **Verdict:** Retired for inefficient performance. Non-competitive with faster MoE alternatives. Outclassed entirely by Kimi-Linear-48B at `S4`.
 - **Weak Spots:** Inefficient architecture for this hardware.
 - **File Status:** `DELETED`
+
 
 ### DeepSeek-R1-Distill-Llama-70B-`Q6_K` `[Retired April 2026]`
 - **Function:** Dense, High-Quality Reasoning Model.
@@ -272,6 +293,7 @@ format:
 - **Weak Spots:** Catastrophic performance on this hardware.
 - **File Status:** `DELETED`
 
+
 ### Llama-3.3-70B-Instruct-`Q6_K_L` `[Retired April 2026]`
 - **Function:** Dense General Purpose Instruct Model.
 - **Quality Level:** 90/100.
@@ -279,6 +301,7 @@ format:
 - **Verdict:** Unusable. Confirms dense Llama 70B is fundamentally inefficient here. *(Note: `Llama-3.3-70B-heretic` variant also evaluated May 2026 — same verdict.)*
 - **Weak Spots:** Catastrophic performance on this hardware.
 - **File Status:** `DELETED`
+
 
 ### Qwen2.5-Math-72B-Instruct-`Q8_0` `[Retired April 2026]`
 - **Function:** Specialized Dense Math Model.
@@ -288,6 +311,7 @@ format:
 - **Weak Spots:** Catastrophic performance and fails RAG reliability tests.
 - **File Status:** `DELETED`
 
+
 ### Devstral-2-123B-Instruct-2512-`UD-Q5_K_XL` `[Retired April 2026]`
 - **Function:** Large-Parameter Dense Instruct Model.
 - **Quality Level:** 90/100, 0/100 (on RAG).
@@ -295,6 +319,7 @@ format:
 - **Verdict:** Unusable. Dense architecture incompatible. Failed Q5 RAG.
 - **Weak Spots:** Catastrophic performance and fails RAG reliability tests.
 - **File Status:** `DELETED`
+
 
 ### Gemma4-31B-Heretic `[Retired May 2026]`
 - **Function:** Mid-Weight Generalist Model.
@@ -304,6 +329,7 @@ format:
 - **Weak Spots:** Extremely poor speed-to-size performance on this hardware.
 - **File Status:** `DELETED`
 
+
 ### Llama-3.1-70B & Llama-3.1-70B-L `[Retired May 2026]`
 - **Function:** Dense, High-Quality Reasoning Model.
 - **Quality Level:** N/A (produced tool calls instead of text).
@@ -311,6 +337,7 @@ format:
 - **Verdict:** Unusable. Produced JSON tool calls instead of coherent text. Combined with catastrophic performance, a clear double failure.
 - **Weak Spots:** Incorrect output format and severe performance bottleneck.
 - **File Status:** `DELETED`
+
 
 ### CodeLlama-70B `[Retired May 2026]`
 - **Function:** Specialized Dense Coding Model.
@@ -320,6 +347,7 @@ format:
 - **Weak Spots:** Refusal-prone and severe performance bottleneck.
 - **File Status:** `DELETED`
 
+
 ### Mixtral-8x22B `[Retired May 2026]`
 - **Function:** Large-Scale Mixture-of-Experts Model.
 - **Quality Level:** 88/100 (on Q1–Q4), 0/100 (on Q5).
@@ -327,6 +355,7 @@ format:
 - **Verdict:** Anomalously slow for an MoE on this hardware. Also failed Q5 RAG.
 - **Weak Spots:** Unexpectedly slow for MoE. Fails RAG reliability tests.
 - **File Status:** `DELETED`
+
 
 ### Command R Plus (`IQ4_NL` / `Q6_K`) `[Retired March 2026]`
 - **Function:** Large-Scale RAG-Tuned Model.
@@ -336,6 +365,7 @@ format:
 - **Weak Spots:** Severe performance bottleneck on this hardware.
 - **File Status:** `DELETED`
 
+
 ### Command-R-03-2025 `[Retired May 2026]`
 - **Function:** Large-Scale Mixture-of-Experts Model.
 - **Quality Level:** 85/100 (on Q1–Q4), 0/100 (on Q5).
@@ -343,6 +373,7 @@ format:
 - **Verdict:** MoE that performed as poorly as a dense model. Failed Q5 RAG.
 - **Weak Spots:** Catastrophic performance and fails RAG reliability tests.
 - **File Status:** `DELETED`
+
 
 ### WAIDWML-Phi4-8x14B (`Q6_K` & `Q8_0`) `[Retired May 2026]`
 - **Function:** Large Mixture-of-Experts Model.
@@ -352,6 +383,7 @@ format:
 - **Weak Spots:** Unexpectedly poor performance for MoE architecture on this system.
 - **File Status:** `DELETED`
 
+
 ### HauhauCS-Qwen3.6-35B-Uncensored (`Q6_K_P`) `[Retired May 2026]`
 - **Function:** Uncensored Mid-Weight MoE Model.
 - **Quality Level:** Not formally benchmarked on full suite.
@@ -359,6 +391,7 @@ format:
 - **Verdict:** Retired during May 2026 vault cleanup. No confirmed fleet role and no general benchmark pass on record. Role covered by superior models.
 - **Weak Spots:** No validated benchmark. No fleet role.
 - **File Status:** `DELETED`
+
 
 ### Kimi-Linear-48B-`Q8_0` `[Retired May 2026]`
 - **Function:** Maximum fidelity variant of Kimi-Linear-48B.
@@ -387,6 +420,7 @@ format:
 - **Weak Spots:** Slower than Uncensored counterpart without quality advantage.
 - **File Status:** `DELETED`
 
+
 ### Qwen3-Next-80B-Instruct (Standard) (`Q8_K_XL`) `[Retired March 2026]`
 - **Function:** General Purpose Instruct/Chat Model.
 - **Quality Level:** 92/100.
@@ -394,6 +428,7 @@ format:
 - **Verdict:** Retired for being strategically redundant. Lacked the deep structured reasoning of Thinking variants. No unique role.
 - **Weak Spots:** Lacks depth required for high-level academic or coding work.
 - **File Status:** `DELETED`
+
 
 ### MiniMax-M2.5-REAP-139B (`Q5_K_M`) `[Retired March 2026]`
 - **Function:** Large-Parameter Reasoning Model.
@@ -403,6 +438,7 @@ format:
 - **Weak Spots:** Lower quality-to-speed ratio than other large models.
 - **File Status:** `DELETED`
 
+
 ### Huihui-GLM-4.7-Flash-abliterated (`Q6_K`) `[Retired March 2026]`
 - **Function:** High-Speed Generalist Model.
 - **Quality Level:** 88/100.
@@ -410,6 +446,7 @@ format:
 - **Verdict:** Retired due to redundancy. Both Kimi-Dev 72B and GPT-OSS 120B offered superior quality at comparable or higher speeds.
 - **Weak Spots:** Outclassed by S-Tier workhorses.
 - **File Status:** `DELETED`
+
 
 ### Granite-4.1-8B & Granite-3.1-8B-Instruct `[Retired May 2026]`
 - **Function:** Small-Weight Coding/Generalist Models.
@@ -419,6 +456,7 @@ format:
 - **Weak Spots:** Poor speed-to-size performance.
 - **File Status:** `DELETED`
 
+
 ### StarCoder2-7B-Instruct-`Q8` `[Retired May 2026]`
 - **Function:** Small-Weight Coding Model.
 - **Quality Level:** 85/100 (formatting errors in Julia prompt).
@@ -426,6 +464,7 @@ format:
 - **Verdict:** Retired for being outclassed and slightly unreliable. Non-competitive with any current fleet model. Formatting issues in output.
 - **Weak Spots:** Formatting errors and non-competitive speed.
 - **File Status:** `DELETED`
+
 
 ### Phi-3-Med-Philos `[Retired May 2026]`
 - **Function:** Mid-Weight Philosophical/Reasoning Model.
@@ -435,6 +474,7 @@ format:
 - **Weak Spots:** Mediocre speed and lacks analytical depth of larger models.
 - **File Status:** `DELETED`
 
+
 ### Kimi-Linear-48B-Instruct (`Q6_K_L`) `[Retired April 2026 — prior variant]`
 - **Function:** High-Speed Generalist Model (prior Kimi-Linear variant).
 - **Quality Level:** 92/100.
@@ -442,6 +482,7 @@ format:
 - **Verdict:** Retired due to redundancy vs. Kimi-Dev 72B and GPT-OSS 120B at the time. *(Note: Do not confuse with `Kimi-Linear-48B-A3B`—now `S4`—which is a different architecture using linear attention hybrid MoE with 3B active parameters. This retired variant is the older, standard-attention Instruct model.)*
 - **Weak Spots:** Outclassed in quality by Kimi-Dev 72B and GPT-OSS 120B.
 - **File Status:** `DELETED`
+
 
 ### Qwen3.5-35B-A3B-heretic-v2-`Q8_0` `[Retired April 2026]`
 - **Function:** Mid-Weight Analytical Model.
@@ -451,6 +492,7 @@ format:
 - **Weak Spots:** Outclassed in both quality and speed by S-Tier workhorses.
 - **File Status:** `DELETED`
 
+
 ### Qwen3.5-27b-`Q8` `[Retired April 2026]`
 - **Function:** Small-Weight Generalist Model.
 - **Quality Level:** 85/100.
@@ -458,6 +500,7 @@ format:
 - **Verdict:** Retired due to redundancy and poor performance. Obsolete.
 - **Weak Spots:** Poor speed-to-size performance on this hardware.
 - **File Status:** `DELETED`
+
 
 ### Qwen3.5-122B-A10B (Standard & Abliterated) `[Retired April 2026]`
 - **Function:** Large-Parameter Generalist Model.
@@ -467,6 +510,7 @@ format:
 - **Weak Spots:** Slow, outclassed, and fails RAG reliability tests.
 - **File Status:** `DELETED`
 
+
 ### Qwen3.5-2B-Distill `[Retired May 2026]`
 - **Function:** Small Utility Model.
 - **Quality Level:** 80/100 (passed RAG, very basic responses).
@@ -474,6 +518,7 @@ format:
 - **Verdict:** Retired for being strategically redundant.
 - **Weak Spots:** Outclassed in quality by the Llama 3.1 8B utility model.
 - **File Status:** `DELETED`
+
 
 
 ## 6. Retired Autocomplete Models (Post-Benchmark)
@@ -665,3 +710,62 @@ format:
 - **Speed:** 17.5 t/s | 8.45s avg latency — fastest-loading, smallest file in the whole 10-model Tabletop field (10.7B).
 - **Verdict:** Retired **not** for a quality defect, but for a context-window audit finding. **Confirmed** trained context: only 4,096 tokens, the tightest of every model tested across all four seats. For a seat whose core job is campaign continuity, this was judged disqualifying even with strong speed and reliability. Replaced by `zai-org/GLM-4.5-Air` (131,072 context, comparable-or-better score) in the `A1` slot. Initially kept on disk as a dormant fallback after the swap; formally deleted 2026-08-30 during the post-trial cleanup pass rather than left indefinitely.
 - **File Status:** `DELETED`
+
+
+## 9. Retired — 2026-12-07, Speed Floor (< 10 t/s) & Quant Replacements
+
+> Retired during the December 6–7 unified benchmark sweep (`ROCm_bench.py`, `Vulkan_bench.py`, `gufo_bench.py`) for falling below the **10 t/s** interactive speed floor or being superseded by a faster quant/architecture.
+
+### Tess-4.5-27B (`Q6_K`, migtissera) `[Retired 2026-12-07]`
+- **Function:** Testing candidate (`V1` / `R1`).
+- **Speed:** `9.56 t/s` (code) / `9.63 t/s` (general) on Vulkan (`9.48 t/s` code on `ROCm_bench.py`).
+- **Verdict:** Retired for falling below the `10 t/s` speed floor (27B dense bandwidth ceiling on Strix Halo).
+- **File Status:** On disk (`/home/fishtex/model_testing/download/migtissera/Tess-4.5-27B-Q6_K.gguf`), removed from active benchmark rosters.
+
+### Hemmingway-1.5-Unlocked (`i1-Q6_K`, mradermacher) `[Retired 2026-12-07]`
+- **Function:** Testing candidate (`V9` / `R9`).
+- **Speed:** `9.66 t/s` (code) on Vulkan (`9.62 t/s` code on `ROCm_bench.py`).
+- **Verdict:** Retired for falling below the `10 t/s` speed floor.
+- **File Status:** On disk (`/mnt/ai_vault/testing/gufo_challengers/mradermacher/Hemmingway-1.5-Unlocked.i1-Q6_K.gguf`), removed from active benchmark rosters.
+
+### Kimi-Dev-72B (`Q6_K`, unsloth) `[Retired 2026-12-07]`
+- **Function:** Writer `S1` step-down candidate (`V15` / `R15`).
+- **Speed:** `3.49 t/s` (code) on Vulkan; `3.50 t/s` (code) / `3.46 t/s` (general) on `ROCm_bench.py`.
+- **Verdict:** Retired as a `72B` dense model hitting the Strix Halo memory-bandwidth wall (`~61 GiB` active per token). Audit of the archived May 4 `Kimi-Dev-72B_server.log` confirmed the earlier `43.9 t/s` run had actually loaded `Gpt-Oss-120B` (`Q8_0`, 36-layer MoE, 4/128 experts active) under that path. Replaced in `V15`/`R15` by `bartowski/kldzj_gpt-oss-120b-heretic-MXFP4_MOE` (`~51.8 t/s`).
+- **File Status:** On disk (`/home/fishtex/ai_vault/Writer/unsloth/Q6_K/`), removed from active benchmark rosters.
+
+### Qwen3.8-27B-CRACK (`Q6_K`, dealignai) `[Retired 2026-12-07, deleted from disk 2026-12-07]`
+- **Function:** Testing candidate (`V4` / `R4` / `G2`).
+- **Speed:** `9.56 t/s` (code) on Vulkan, `9.60 t/s` on `ROCm_bench.py`, `~10.2 t/s` on `gufo` (without `dflash2`; `dflash2` caused `signal 11` on `gufo`).
+- **Verdict:** Retired for falling below/borderline on the `10 t/s` floor and replaced by `Qwen3.8-27B-CRACK-Q4_K_M.gguf` (`~12.3 t/s` on `gufo`).
+- **File Status:** `DELETED` (`/mnt/ai_vault/testing/gufo_challengers/dealignai/Qwen3.8-27B-CRACK-Q6_K.gguf`)
+
+### Mistral-Nemo-Instruct-2407 (`Q6_K`, bartowski) `[Retired 2026-12-07]`
+- **Function:** Writer `A3` step-down candidate (`V16` / `R16`).
+- **Speed:** `21.20 t/s` (code) / `20.72 t/s` (general) on Vulkan (`21.42` / `20.87 t/s` on `ROCm_bench.py`).
+- **Verdict:** Retired for failing the `Q4` `"valuation"` negative constraint (`"subjective valuations"`) and hallucinating a fake author (`Brăndăr & Károlyi`); superseded by Gemma-4 and Qwen4.
+- **File Status:** On disk (`/home/fishtex/ai_vault/Writer/bartowski/Mistral-Nemo-Instruct-2407-Q6_K.gguf`), removed from active Writer rotation.
+
+### Smaug-Humanizer (`Q6_K`, abacusai) `[Retired 2026-12-07]`
+- **Function:** Testing candidate (`V2` / `R2`).
+- **Speed:** `18.2–19.2 t/s` (`20.6 t/s` decode).
+- **Verdict:** Retired as broken (`0/8` usable outputs—echoes prompts on Code/`Q1`–`Q4` and regurgitates the `Q5` PDF verbatim).
+- **File Status:** On disk (`/home/fishtex/model_testing/download/abacusai/Smaug-Humanizer-Q6_K.gguf`).
+
+### Command-R-35B-Dark-Horror (`Q5_K_S`, DavidAU) `[Retired 2026-12-07]`
+- **Function:** Tabletop `S1-Rules` candidate (`05 - Tabletop Copilot`).
+- **Speed:** `8.3 t/s`.
+- **Verdict:** Retired for falling below the `10 t/s` floor; replaced by `gemma-4-26B-A4B-Q6` / `dealignai-Qwen4-35B-A3B-Q4`.
+- **File Status:** On disk (`/home/fishtex/ai_vault/Tabletop/DavidAU/DavidAU-CommandR-Horror/Command-R-35B-Dark-Horror-V2-D_AU-Q5_k_s.gguf`).
+
+### Skyfall-31B-v4.2 (`Q6_K`, TheDrummer) `[Retired 2026-12-07]`
+- **Function:** Tabletop `S1-Worldbuild` candidate (`05 - Tabletop Copilot`).
+- **Speed:** `7.6 t/s`.
+- **Verdict:** Retired for falling below the `10 t/s` floor; replaced by `gemma-4-26B-roleplay-v2` (`52–54 t/s`).
+- **File Status:** On disk (`/home/fishtex/ai_vault/Tabletop/TheDrummer/TheDrummer-Skyfall-v4.2/Skyfall-31B-v4y-Q6_K.gguf`).
+
+### Laguna-S-2.1-CRACK (`Q4_K_M`, dealignai) `[Retired 2026-12-07]`
+- **Function:** Testing candidate (`V11` / `R11`).
+- **Speed:** `26.1–27.3 t/s` (`29.0–29.1 t/s` decode).
+- **Verdict:** Retired as strictly superseded by `Laguna-S-2.1-Heretic-Q4` (`33.0 t/s` wall / `35.7 t/s` decode) and `Laguna-S-2.1-UD-Q5_K_XL`, with the same `R_1` `sf` bug and no quality edge.
+- **File Status:** On disk (`/mnt/ai_vault/testing/gufo_challengers/Laguna-S-2.1-CRACK/Laguna-S-2.1-CRACK-Q4_K_M.gguf`).

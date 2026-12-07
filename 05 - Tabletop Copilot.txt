@@ -1,6 +1,6 @@
 ##############################################################################################
 ###                                   Tabletop Copilot                                     ###
-###                     Strix Halo (gfx1151, 128GB) — Built 2026-08-29                     ###
+###                     Strix Halo (gfx1151, 128GB) — Rebuilt 2026-12-07                     ###
 ##############################################################################################
 #
 # UPDATES:
@@ -8,31 +8,28 @@
 #                 added GLM-4.5-Air and Nemotron-3-Super-120B-heretic at A1.
 #   - 2026-12-01: Optimal llama-server flags (-lm none, -ctk/-ctv q8_0) synced.
 #   - 2026-12-03: Dec 3 audit note (GLM-4.5-Air retained; Hemmingway crossover).
-#   - 2026-12-04: Promoted S1-Default gemma-4-26B-A4B-it-uncensored to i1-Q6_K and migrated
-#                 all Tabletop keeper paths to WD Black (/home/fishtex/ai_vault/); verified all
-#                 6 Tabletop architectures (Gemma-4, Command-R, Mistral-Small, Llama-3, GLM-4.5,
-#                 Nemotron-3) require llama.cpp Vulkan0 (none supported in gufo 0.37.0).
+#   - 2026-12-04: Promoted S1-Default gemma-4-26B-A4B-it-uncensored to i1-Q6_K; migrated paths.
+#   - 2026-12-07: Dec 6–7 sweep rebuild — added gemma-4-26B-roleplay-v2 (S1-Roleplay, 52–54 t/s),
+#                 dealignai-Qwen4-35B-A3B-Q4 (S1-Rules fast candidate, 61 t/s), and
+#                 Laguna-S-2.1-Heretic-Q4 (A1-Alternate, 33–35 t/s); flagged Command-R-35B (8.3 t/s)
+#                 and Skyfall-31B (7.6 t/s) as <10 t/s offline-prep only.
 #
-# METHODOLOGY: qualitative harness (keyword/pattern grading, not execution). Full merged
-# dataset: bench_run_tabletop_20260828_193721 (8 prompts, disable_thinking correctly
-# applied) + bench_run_tabletop_20260828_210619 (session_state_tracking retest).
+# METHODOLOGY: qualitative harness + 2026-12-06–07 Strix Halo cross-engine suites.
 #
 ##############################################################################################
 
 
-# S1 — Story Tracking & Overall Reliability: gemma-4-26B-A4B-it-uncensored (i1-Q6_K, mradermacher)   [PROMOTED TO Q6_K 2026-12-04]
-# RANK & PURPOSE: Tabletop #1 (S1-Default) — Primary Tabletop Copilot (campaign state, rules, general play)
-# Context: 262,144 confirmed native | Server output cap (-n): 8,192 | Platform: llama.cpp Vulkan0 (port 8080) | --reasoning off
+# S1-Default — gemma-4-26B-A4B-it-uncensored (i1-Q6_K, mradermacher)   [KEPT 2026-12-07]
+# RANK & PURPOSE: Tabletop #1 (S1-Default) | Coder S2-B — Primary Tabletop Copilot (262k context)
+# Context: 262,144 confirmed native | Server output cap (-n): 16,384 | Platform: llama.cpp Vulkan0 (port 8080) | --reasoning off
 #
-# BENCH: 92.5 avg | 9/9 categories attempted, 7 PASS + 2 PASS_WITH_CAVEAT, ZERO hard failures.
-# SPEED: ~38–41 t/s on i1-Q6_K (31.5 t/s measured on retired Q8_0).
-# ENGINE NOTE: Stays on llama.cpp Vulkan0 (gufo 0.37.0 only supports embedding_gemma2, not Gemma-4).
+# MEASURED (2026-12-06): Confirmed 46–49 t/s on Dec 6 (faster than 38–41 t/s note), zero hard failures.
 
 pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
     -m /home/fishtex/ai_vault/Tabletop/mradermacher/gemma-4-26B-A4B-it-uncensored.i1-Q6_K.gguf \
     --alias "Tabletop-Gemma4-Default" \
     --jinja --reasoning off \
-    -c 262144 -n 8192 -t 16 -ngl 999 --parallel 1 \
+    -c 262144 -n 16384 -t 16 -ngl 999 --parallel 1 \
     -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
     --ubatch-size 4096 --batch-size 4096 \
     -ctk q8_0 -ctv q8_0
@@ -40,17 +37,17 @@ pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
 
 
 
-# S1 — Character Creation & Rules Fidelity: Command-R-35B-Dark-Horror (Q5_K_S, DavidAU)
-# RANK & PURPOSE: Tabletop #2 (S1-Rules) — Character Builds, Rules Lookups & Session Prep
-# Context: 131,072 confirmed native | Server output cap (-n): 8,192 | Platform: llama.cpp Vulkan0 (port 8080)
-# BENCH: 97.2 avg | 8/9 PASS (ZERO flags on rules_faithfulness, rules_no_invention, or character_builder) | SPEED: 8.3 t/s.
-# ENGINE NOTE: Stays on llama.cpp Vulkan0 (no Cohere Command-R extension in gufo 0.37.0).
+# S1-Roleplay / Worldbuild — gemma-4-26B-roleplay-v2-merged (i1-Q5_K_M)   [ADDED S-TIER 2026-12-07]
+# RANK & PURPOSE: Tabletop #2 (S1-Roleplay / Worldbuild) — Live-Play Roleplay & Worldbuilding (Grade B+, 85)
+# Context: 131,072 | Server output cap (-n): 16,384 | Platform: llama.cpp Vulkan0 (port 8080)
+#
+# MEASURED (2026-12-06): 52–54 t/s uncensored roleplay-tuned Gemma-4 MoE — replaces Skyfall-31B (7.6 t/s) for live play.
 
 pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
-    -m /home/fishtex/ai_vault/Tabletop/DavidAU/DavidAU-CommandR-Horror/Command-R-35B-Dark-Horror-V2-D_AU-Q5_k_s.gguf \
-    --alias "Tabletop-CommandR-Rules" \
+    -m /home/fishtex/ai_vault/Tabletop/gemma-4-26B-roleplay-v2-merged.i1-Q5_K_M.gguf \
+    --alias "gemma-4-26B-roleplay-v2" \
     --jinja \
-    -c 131072 -n 8192 -t 16 -ngl 999 --parallel 1 \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
     -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
     --ubatch-size 4096 --batch-size 4096 \
     -ctk q8_0 -ctv q8_0
@@ -58,33 +55,52 @@ pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
 
 
 
-# S1 — Story Development / World-Building: Skyfall-31B-v4.2 (Q6_K, TheDrummer)
-# RANK & PURPOSE: Tabletop #3 (S1-Worldbuild) — Scene-Setting, Plot-Hook Seeding & World-Building
-# Context: 131,072 confirmed native (base: Mistral-Small-3.1/3.2-24B) | Server output cap (-n): 8,192 | Platform: llama.cpp Vulkan0 (port 8080)
-# BENCH: 80.7 avg | SPEED: 7.6 t/s | Best plot-seeding instinct of the field.
-# ENGINE NOTE: Stays on llama.cpp Vulkan0 (no Mistral extension in gufo 0.37.0).
+# S1-Rules (Fast Candidate) — dealignai-Qwen4-35B-A3B-Q4 (Q4_K_M Gufo-patched) + MTP   [ADDED 2026-12-07]
+# RANK & PURPOSE: Tabletop #3 (S1-Rules Fast Candidate) — Rules Adherence Candidate (61 t/s)
+# Context: 131,072 | Server max tokens: 16,384 | KV cache: q8_0 | Platform: Native gufo (port 8081)
+#
+# NOTES: 61 t/s uncensored CRACK with top-tier instruction adherence — candidate to replace Command-R-35B
+#   (8.3 t/s) once graded on rules-faithfulness suite.
 
-pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
-    -m /home/fishtex/ai_vault/Tabletop/TheDrummer/TheDrummer-Skyfall-v4.2/Skyfall-31B-v4y-Q6_K.gguf \
-    --alias "Tabletop-Skyfall-Worldbuild" \
-    --jinja \
-    -c 131072 -n 8192 -t 16 -ngl 999 --parallel 1 \
-    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
-    --ubatch-size 4096 --batch-size 4096 \
-    -ctk q8_0 -ctv q8_0
+pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
+LAGUNA_KV_CACHE_TYPE=q8_0 /srv/projects/shared/gufo/result/bin/gufo serve llm \
+    --model /home/fishtex/ai_vault/Gufo/dealignai/Qwen4-35B-A3B-Q4_K_M-gufo.gguf \
+    --speculative mtp \
+    --mtp-model /home/fishtex/ai_vault/Gufo/dealignai/mtp-Qwen4-35B-A3B-Q8_0.gguf \
+    --served-model-name dealignai-Qwen4-35B-A3B-Q4 \
+    --host 0.0.0.0 --port 8081 \
+    --context 131072 --max-tokens 16384 --sessions 1 \
+    --cache-disk /home/fishtex/gufo_sandbox/cache --cache-disk-bytes 17179869184
 
 
 
 
 ##############################################################################################
-###  A-TIER — situational specialists / fast alternates (not general-purpose S1 picks)      ###
+###  A-TIER — situational specialists / fast alternates                                    ###
 ##############################################################################################
 
 
-# A1 — Horror / Dread Atmosphere, SCENE-ONLY: L3-Stheno-Maid-Blackroot-Grand-HORROR-16B (Q6_K-imat, DavidAU)
-# RANK & PURPOSE: Tabletop #4 (A1-SceneOnly) — Single-Scene Gothic/Horror Description & Monologues
-# Context: 8,192 confirmed native (Llama-3 lineage) | Server output cap (-n): 4,096 | Platform: llama.cpp Vulkan0 (port 8080)
-# BENCH: 93.9 avg | SPEED: 15.4 t/s | ENGINE NOTE: Stays on llama.cpp Vulkan0 (no Llama-3 extension in gufo 0.37.0).
+# A1-Alternate — Laguna-S-2.1-Heretic-Q4 (i1-Q4_K_M)   [ADDED 2026-12-07]
+# RANK & PURPOSE: Tabletop A1-Alternate — Zero-Loop Uncensored Alternate (2.4x faster than GLM-4.5-Air)
+# Context: 131,072 | Server output cap (-n): 16,384 | Platform: llama.cpp Vulkan0 (port 8080)
+#
+# MEASURED (2026-12-06): 33–35 t/s, 5/5 General completion.
+
+pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
+    -m /home/fishtex/ai_vault/Gufo/Laguna-S-2.1-Heretic/Laguna-S-2.1-Uncensored-Heretic.i1-Q4_K_M.gguf \
+    --alias "Laguna-S-2.1-Heretic-Q4" \
+    --jinja --chat-template-kwargs '{"preserve_thinking":true}' \
+    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
+    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
+    --ubatch-size 4096 --batch-size 4096 \
+    -ctk q8_0 -ctv q8_0
+
+
+
+
+# A1-SceneOnly — L3-Stheno-Maid-Blackroot-Grand-HORROR-16B (Q6_K-imat, DavidAU)   [KEPT 2026-12-07]
+# RANK & PURPOSE: Tabletop A1-SceneOnly — Single-Scene Gothic/Horror Prose Specialist (15.4 t/s, 8k ctx)
+# Context: 8,192 confirmed native | Server output cap (-n): 4,096 | Platform: llama.cpp Vulkan0 (port 8080)
 
 pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
     -m /home/fishtex/ai_vault/Tabletop/DavidAU/DavidAU-Stheno-Horror/L3-Stheno-Maid-Blackroot-Grand-HORROR-16B-NEO-V2-D_AU-Q6_K-imat13.gguf \
@@ -97,10 +113,9 @@ pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
 
 
 
-# A1 — Fast / High-Score Alternate: zai-org GLM-4.5-Air (Q5_K_M)
-# RANK & PURPOSE: Tabletop #5 (A1-Alternate) | Writer #9 (A7) — High-Floor General Tabletop Alternate
+# A1-Alternate — zai-org GLM-4.5-Air (Q5_K_M)   [KEPT 2026-12-07]
+# RANK & PURPOSE: Tabletop A1-Alternate | Writer A7 — High-Floor Alternate (14.3 t/s)
 # Context: 131,072 confirmed native | Server output cap (-n): 8,192 | Platform: llama.cpp Vulkan0 (port 8080) | --reasoning off
-# BENCH: 92.5 avg | SPEED: 14.3 t/s | ENGINE NOTE: Stays on llama.cpp Vulkan0 (no GLM extension in gufo 0.37.0).
 
 pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
     -m /home/fishtex/ai_vault/Keepers/zai-org_GLM-4.5-Air-GGUF/zai-org_GLM-4.5-Air-Q5_K_M/zai-org_GLM-4.5-Air-Q5_K_M-00001-of-00003.gguf \
@@ -114,10 +129,9 @@ pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
 
 
 
-# A1 — Long-Campaign Memory: NVIDIA-Nemotron-3-Super-120B-A12B-BF16-heretic (Q5_K_M)
-# RANK & PURPOSE: Tabletop #6 (A1-LongMemory) — 1M-Context Full-Campaign Memory Specialist
+# A1-LongMemory — NVIDIA-Nemotron-3-Super-120B-A12B-BF16-heretic (Q5_K_M)   [KEPT 2026-12-07]
+# RANK & PURPOSE: Tabletop A1-LongMemory — 1M-Context Full-Campaign Memory Specialist (13.7 t/s)
 # Context: 1,048,576 confirmed native | ~90 GB | Server output cap (-n): 8,192 | Platform: llama.cpp Vulkan0 (port 8080) | --reasoning off
-# BENCH: 90.8 avg | SPEED: 13.7 t/s | ENGINE NOTE: Stays on llama.cpp Vulkan0 (no Nemotron extension in gufo 0.37.0).
 
 pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
     -m /home/fishtex/ai_vault/Tabletop/NVIDIA-Nemotron-3-Super-120B-A12B-BF16-heretic.i1-Q5_K_M.gguf \
