@@ -106,19 +106,13 @@ LAGUNA_KV_CACHE_TYPE=q8_0 /srv/projects/shared/gufo/result/bin/gufo serve llm \
 
 
 
-# A2 — Huihui-Qwen3.8-27B-abliterated (UD-Q4_K_XL, huihui-ai) + DFlash2*   [DEMOTED S1 -> A2 2026-12-07]
-# RANK & PURPOSE: Gufo A2 — Uncensored Dense 27B
-# Context: 131,072 | Server max tokens: 16,384 | KV cache: q8_0 | Speculative: DFlash2
-#
-# MEASURED (2026-12-03): 36.0 t/s Code / 26.5 t/s General.
-# NOTE (*): Verify DFlash2 boot status on current gufo (Qwen3.8-27B DFlash2 segfaulted on gufo
-#   2026-12-07; if it fails to boot, run on llama.cpp Vulkan0 with --spec-type draft-dflash).
+# A2 — Huihui-Qwen3.8-27B-abliterated (UD-Q4_K_XL, huihui-ai)   [DEMOTED S1 -> A2 2026-12-07]
+# RANK & PURPOSE: Gufo A2 — Uncensored Dense 27B (no dflash2 on gufo fcae11f; use Vulkan0 for draft-dflash)
+# Context: 131,072 | Server max tokens: 16,384 | KV cache: q8_0
 
 pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
 LAGUNA_KV_CACHE_TYPE=q8_0 /srv/projects/shared/gufo/result/bin/gufo serve llm \
     --model /home/fishtex/ai_vault/Gufo/Huihui-Qwen3.8-27B/Huihui-Qwen3.8-27B-abliterated-UD-Q4_K_XL.gguf \
-    --speculative dflash2 \
-    --dflash-model /home/fishtex/ai_vault/Gufo/Qwen3.8-27B-DFlash2-Q4_K_M.gguf \
     --served-model-name Huihui-Qwen3.8-27B-Q4 \
     --host 0.0.0.0 --port 8081 \
     --context 131072 --max-tokens 16384 --sessions 1 \

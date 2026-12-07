@@ -769,3 +769,68 @@ format:
 - **Speed:** `26.1–27.3 t/s` (`29.0–29.1 t/s` decode).
 - **Verdict:** Retired as strictly superseded by `Laguna-S-2.1-Heretic-Q4` (`33.0 t/s` wall / `35.7 t/s` decode) and `Laguna-S-2.1-UD-Q5_K_XL`, with the same `R_1` `sf` bug and no quality edge.
 - **File Status:** On disk (`/mnt/ai_vault/testing/gufo_challengers/Laguna-S-2.1-CRACK/Laguna-S-2.1-CRACK-Q4_K_M.gguf`).
+
+
+## 10. Retired — 2026-12-07, Fleet Consolidation (7-Model-Per-Seat Cap)
+
+> Dropped during the December 7 fleet consolidation pass (`02`–`05` capped at 7 models per task sheet). These models were tested and retired because they were redundant/overlapping with higher-scoring kept models or trailed kept alternatives on speed-to-quality.
+
+### Qwen3.8-27B-Fable-Distill (`Q6_K`, TeichAI) `[Retired 2026-12-07, deleted from disk]`
+- **Former Seat:** Generalist `A4` / Writer `A4`.
+- **Verdict:** Redundant 27B dense model outpaced by `Qwen4-35B-A3B` MoEs (`61–67 t/s`) and `Huihui-Qwen3.8-27B`; `dflash2` also segfaults on current `gufo` for Qwen3.8-27B.
+- **File Status:** `DELETED`
+
+### Hemmingway-1 (`Q6_K`, mradermacher) `[Retired 2026-12-07, deleted from disk]`
+- **Former Seat:** Generalist `A5`.
+- **Verdict:** Superseded by `dealignai-Qwen4-35B-A3B-Q4` and `gpt-oss-120b-heretic-MXFP4` on speed-to-quality.
+- **File Status:** `DELETED`
+
+### qwen3.8-27b-opus-distill (`Q6_K`, rico03) `[Retired 2026-12-07, deleted from disk]`
+- **Former Seat:** Writer `A3`.
+- **Verdict:** Redundant 27B dense reasoning-distill superseded by `Qwen4-35B-A3B` MoEs and `gpt-oss-120b-heretic-MXFP4`.
+- **File Status:** `DELETED`
+
+### Ornith-1.5-122B-UNCENSORED (`Q4_K_M`, dealignai) `[Retired 2026-12-07, deleted from disk]`
+- **Former Seat:** Generalist `A6` (`22.1 t/s`, `74 GiB`).
+- **Verdict:** Unsupported in `gufo` (`qwen35moe`); overlapped by faster `Ornith-1.5-35B-A3B-CRACK` (`63–65 t/s`), `gpt-oss-120b-heretic-MXFP4` (`48–52 t/s`), and `Laguna-S-2.1-UD-Q5_K_XL` (`262k` ctx).
+- **File Status:** `DELETED`
+
+### Qwen3.8-9B (`Q6_K`, empero-ai) `[Retired 2026-12-07, deleted from disk]`
+- **Former Seat:** Generalist `A8`.
+- **Verdict:** Redundant lightweight utility; superseded by `DeepSeek-Coder-V2-Lite-Q6` (`83–85 t/s`) and `gemma-4-26B-A4B-Q6` (`46–49 t/s`).
+- **File Status:** `DELETED`
+
+### Qwen3-Coder-30B-A3B-Instruct-1M (`UD-Q6_K_XL`, unsloth) `[Retired 2026-12-07, deleted from disk]`
+- **Former Seat:** Coder `A5` (`59.4 t/s`, `1M` ctx).
+- **Verdict:** Trimmed under the 7-model Coder cap; superseded for daily use by `DeepSeek-Coder-V2-Lite-Q6`, `Tiel-Coder-35B`, and `gemma-4-26B-A4B-Q6`.
+- **File Status:** `DELETED`
+
+### OpenAI-20B-NEO-CODE-DIMAT (`MXFP4_MOE`, DavidAU) `[Retired 2026-12-07, deleted from disk]`
+- **Former Seat:** Coder `A6` (`77.8 t/s`).
+- **Verdict:** Redundant lightweight coder; superseded by `DeepSeek-Coder-V2-Lite-Q6` (`83–85 t/s`).
+- **File Status:** `DELETED`
+
+### GPT-OSS-Coder (`120B`, exalandru) `[Retired 2026-12-07, deleted from disk]`
+- **Former Seat:** Coder `A7` (`34.5 t/s`, `~63 GiB`).
+- **Verdict:** Directly superseded by `kldzj_gpt-oss-120b-heretic-MXFP4_MOE` (`48–52 t/s`).
+- **File Status:** `DELETED`
+
+### Nemotron-3-Super-120B-A12B-Uncensored (`Q5_K_M`, timteh673) `[Retired 2026-12-07, deleted from disk]`
+- **Former Seat:** Writer `A6` (`~90 GiB`, `1M` ctx).
+- **Verdict:** Trimmed for disk space and speed-to-quality; `Laguna-S-2.1-UD-Q5_K_XL` (`262k` ctx) covers long-document extraction cleanly.
+- **File Status:** `DELETED`
+
+### NVIDIA-Nemotron-3-Super-120B-A12B-BF16-heretic (`i1-Q5_K_M`) `[Retired 2026-12-07, deleted from disk]`
+- **Former Seat:** Tabletop `A1-LongMemory` (`13.7 t/s`, `~90 GiB`).
+- **Verdict:** Duplicate `~90 GiB` Nemotron-3 weight; `Laguna-S-2.1-Heretic-Q4` (`33–35 t/s`) and `gemma-4-26B-A4B-Q6` (`46–49 t/s`, `262k` ctx) cover Tabletop campaign memory faster.
+- **File Status:** `DELETED`
+
+### L3-Stheno-Maid-Blackroot-Grand-HORROR-16B (`Q6_K-imat`, DavidAU) `[Retired 2026-12-07, deleted from disk]`
+- **Former Seat:** Tabletop `A1-SceneOnly` (`15.4 t/s`, `8k` ctx).
+- **Verdict:** Inadequate `8,192` context cap and slower than `gemma-4-26B-roleplay-v2` (`52–54 t/s`, `131k` ctx) and `Laguna-S-2.1-Heretic-Q4` (`33–35 t/s`, `131k` ctx).
+- **File Status:** `DELETED`
+
+### zai-org GLM-4.5-Air (`Q5_K_M`) `[Retired 2026-12-07, deleted from disk]`
+- **Former Seat:** Writer `A7` / Tabletop `A1-Alternate` (`14.3 t/s`).
+- **Verdict:** Superseded by `Laguna-S-2.1-Heretic-Q4` (`33–35 t/s`, 2.4× faster) and `gemma-4-26B-A4B-Q6` (`46–49 t/s`).
+- **File Status:** `DELETED`

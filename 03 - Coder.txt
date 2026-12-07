@@ -40,7 +40,7 @@ pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
 
 
 
-# S2-A — Tiel-Coder-35B (A3B-MTP, UD-Q6_K_XL)   [PROMOTED A1 -> S2-A 2026-12-07]
+# S2 — Tiel-Coder-35B (A3B-MTP, UD-Q6_K_XL)   [PROMOTED A1 -> S2-A 2026-12-07]
 # RANK & PURPOSE: Coder #2A (S2-A) | Generalist #1A (S1-A) — Quantitative Research & Econometrics
 # Context: 131,072 configured (262,144 native) | Server output cap (-n): 8,192 | Platform: llama.cpp Vulkan0 (port 8080)
 #
@@ -59,7 +59,7 @@ pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
 
 
 
-# S2-B — gemma-4-26B-A4B-it-uncensored (i1-Q6_K, mradermacher)   [ADDED S-TIER 2026-12-07]
+# S3 — gemma-4-26B-A4B-it-uncensored (i1-Q6_K, mradermacher)   [ADDED S-TIER 2026-12-07]
 # RANK & PURPOSE: Coder #2B (S2-B) | Tabletop S1-Default — Cleanest Code Suite (Grade A-, 90)
 # Context: 131,072 | Server output cap (-n): 16,384 | Platform: llama.cpp Vulkan0 (port 8080)
 #
@@ -78,18 +78,13 @@ pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
 
 
 
-# A1 — Huihui-Qwen3.8-27B-abliterated (UD-Q4_K_XL) + DFlash2*   [DEMOTED S2 -> A1 2026-12-07]
-# RANK & PURPOSE: Coder A1 | Generalist A3 — Uncensored Gufo Coder
+# A1 — Huihui-Qwen3.8-27B-abliterated (UD-Q4_K_XL)   [DEMOTED S2 -> A1 2026-12-07]
+# RANK & PURPOSE: Coder A1 — Uncensored Gufo Coder (no dflash2 on gufo fcae11f; use Vulkan0 for draft-dflash)
 # Context: 131,072 | Server max tokens: 16,384 | Platform: Native gufo (port 8081)
-#
-# MEASURED (2026-12-03): 36.0 t/s Code.
-# NOTE (*): Verify DFlash2 boot status on current gufo (or run on Vulkan0 with --spec-type draft-dflash).
 
 pkill -f "/srv/projects/shared/gufo/result/bin/gufo" 2>/dev/null || true; \
 LAGUNA_KV_CACHE_TYPE=q8_0 /srv/projects/shared/gufo/result/bin/gufo serve llm \
     --model /home/fishtex/ai_vault/Gufo/Huihui-Qwen3.8-27B/Huihui-Qwen3.8-27B-abliterated-UD-Q4_K_XL.gguf \
-    --speculative dflash2 \
-    --dflash-model /home/fishtex/ai_vault/Gufo/Qwen3.8-27B-DFlash2-Q4_K_M.gguf \
     --served-model-name Huihui-Qwen3.8-27B-Q4 \
     --host 0.0.0.0 --port 8081 \
     --context 131072 --max-tokens 16384 --sessions 1 \
@@ -150,52 +145,3 @@ LAGUNA_KV_CACHE_TYPE=q8_0 /srv/projects/shared/gufo/result/bin/gufo serve llm \
     --context 262144 --max-tokens 16384 --sessions 1 \
     --cache-ram-bytes 4294967296 \
     --cache-disk /home/fishtex/gufo_sandbox/cache --cache-disk-bytes 17179869184
-
-
-
-
-# A5 — Qwen3-Coder-30B-A3B-Instruct-1M (UD-Q6_K_XL, unsloth)   [DEMOTED A3 -> A5 2026-12-07]
-# RANK & PURPOSE: Coder A5 — 1M-Context Repo-Wide Codebase Indexing (59.4 t/s)
-# Context: 1,048,576 confirmed native | ~26.3 GB | Server output cap (-n): 8,192 | Platform: llama.cpp Vulkan0 (port 8080)
-
-pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
-    -m /home/fishtex/ai_vault/Coder/unsloth/Qwen3-Coder-30B-A3B-Instruct-1M-UD-Q6_K_XL.gguf \
-    --alias "Qwen3-Coder-30B-1M" \
-    --jinja \
-    -c 1048576 -n 8192 -t 16 -ngl 999 --parallel 1 \
-    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
-    --ubatch-size 4096 --batch-size 4096 \
-    -ctk q8_0 -ctv q8_0 \
-    --repeat-penalty 1.1 --min-p 0.05
-
-
-
-
-# A6 — OpenAI-20B-NEO-CODE-DIMAT (MXFP4_MOE, DavidAU)   [DEMOTED A4 -> A6 2026-12-07]
-# RANK & PURPOSE: Coder A6 — Lightweight ~12 GB Fast Reserve (77.8 t/s)
-# Context: 131,072 configured | Server output cap (-n): 8,192 | Platform: llama.cpp Vulkan0 (port 8080)
-
-pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
-    -m /home/fishtex/ai_vault/Coder/DavidAU/OpenAI-20B-NEO-CODE-DIMAT-MXFP4_MOE2.gguf \
-    --alias "GPT-OSS-20B-CODER" \
-    --jinja \
-    -c 131072 -n 8192 -t 16 -ngl 999 --parallel 1 \
-    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
-    --ubatch-size 4096 --batch-size 4096 \
-    -ctk q8_0 -ctv q8_0
-
-
-
-
-# A7 — GPT-OSS-Coder (exalandru, 120B, MXFP4 MoE + bf16 attention)   [DEMOTED A5 -> A7 2026-12-07]
-# RANK & PURPOSE: Coder A7 — Heavyweight Agentic Reserve (34.5 t/s; shadowed by gpt-oss-120b-heretic)
-# Context: 131,072 configured | Server output cap (-n): 16,384 | Platform: llama.cpp Vulkan0 (port 8080)
-
-pkill llama-server; ~/llama.cpp/build-vulkan/bin/llama-server \
-    -m /home/fishtex/ai_vault/Coder/exalandru/GPT-OSS-Coder.gguf \
-    --alias "GPT-OSS-Coder-120B" \
-    --jinja \
-    -c 131072 -n 16384 -t 16 -ngl 999 --parallel 1 \
-    -fa on -lm none -fit off --host 0.0.0.0 --port 8080 \
-    --ubatch-size 4096 --batch-size 4096 \
-    -ctk q8_0 -ctv q8_0
